@@ -44,11 +44,18 @@ function ModelAsset({path,title,watermark}:{path:string;title:string;watermark:s
   return <div className="relative h-[clamp(25rem,68vw,52rem)] w-full overflow-hidden bg-black"><span aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 grid place-items-center overflow-hidden px-5 text-center font-brand text-[clamp(3rem,9vw,9rem)] font-light leading-[.95] tracking-[.045em] text-white/[.065] [text-wrap:balance]">{watermark}</span>{element}</div>;
 }
 
+function keepFullRenderResolution() {
+  const ModelViewer = customElements.get("model-viewer") as
+    | (CustomElementConstructor & { minimumRenderScale: number })
+    | undefined;
+  if (ModelViewer) ModelViewer.minimumRenderScale = 1;
+}
+
 export function CarModelViewer({ title, color, models, showPlaceholder=false }: { title:string; color:string; models?:{exterior:string|null;interior:string|null}|null; showPlaceholder?:boolean }) {
   const exterior=models?.exterior??null; const interior=models?.interior??null;
   if(!exterior&&!interior&&!showPlaceholder)return null;
   return <section className={`mx-auto max-w-[110rem] px-6 lg:px-12 ${showPlaceholder?"grid gap-5 lg:grid-cols-2":"space-y-12"}`}>
-    {exterior||interior?<Script src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js" type="module" strategy="afterInteractive" />:null}
+    {exterior||interior?<Script src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js" type="module" strategy="afterInteractive" onReady={keepFullRenderResolution} />:null}
     {exterior||showPlaceholder?<div className={showPlaceholder?"rounded-2xl border border-white/[.09] bg-white/[.025] p-4 sm:p-5":""}><div className="mb-4 flex items-end justify-end gap-3">{showPlaceholder?<span className="text-[9px] uppercase tracking-[.2em] text-[#c6ad7d]">360° · demo</span>:null}</div>{exterior?<ModelAsset path={exterior} title={`${title}, vista externa`} watermark={title}/>:<Turntable title={title} color={color}/>}</div>:null}
     {interior?<div><ModelAsset path={interior} title={`${title}, vista interna`} watermark={title}/></div>:null}
   </section>;
