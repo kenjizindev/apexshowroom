@@ -39,8 +39,17 @@ function Turntable({ title, color, inside=false }: { title:string; color:string;
 }
 
 function ModelAsset({path,title,watermark}:{path:string;title:string;watermark:string}) {
+  const viewerRef=useRef<HTMLElement|null>(null);
+  useEffect(()=>{
+    const viewer=viewerRef.current as (HTMLElement & {cameraOrbit:string})|null;
+    if(!viewer)return;
+    const desktop=window.matchMedia("(min-width: 1024px)");
+    const updateOrbit=()=>{viewer.cameraOrbit=desktop.matches?"25deg 72deg 112%":"25deg 72deg 95%";};
+    updateOrbit();desktop.addEventListener("change",updateOrbit);
+    return()=>desktop.removeEventListener("change",updateOrbit);
+  },[]);
   const src=/^(https?:|blob:|data:)/i.test(path)?path:`${SUPABASE_URL}/storage/v1/object/public/vehicle-models/${path}`;
-  const element=createElement("model-viewer",{src,alt:title,"camera-controls":"","auto-rotate":"","rotation-per-second":"14deg","interpolation-decay":"20","touch-action":"pan-y","shadow-intensity":"0.65","exposure":"1.15","tone-mapping":"aces","environment-image":"neutral","interaction-prompt":"none","camera-orbit":"25deg 72deg 95%","field-of-view":"32deg","loading":"eager",style:{width:"100%",height:"100%",background:"transparent",position:"relative",zIndex:1}});
+  const element=createElement("model-viewer",{ref:viewerRef,src,alt:title,"camera-controls":"","auto-rotate":"","rotation-per-second":"8deg","interpolation-decay":"20","touch-action":"pan-y","shadow-intensity":"0.65","exposure":"1.15","tone-mapping":"aces","environment-image":"neutral","interaction-prompt":"none","camera-orbit":"25deg 72deg 95%","field-of-view":"32deg","loading":"eager",style:{width:"100%",height:"100%",background:"transparent",position:"relative",zIndex:1}});
   return <div className="relative h-[clamp(25rem,68vw,52rem)] w-full overflow-hidden bg-black"><span aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 grid place-items-center overflow-hidden px-5 text-center font-brand text-[clamp(3rem,9vw,9rem)] font-light leading-[.95] tracking-[.045em] text-white/[.065] [text-wrap:balance]">{watermark}</span>{element}</div>;
 }
 
@@ -48,9 +57,8 @@ function keepFullRenderResolution() {
   const ModelViewer = customElements.get("model-viewer") as
     | (CustomElementConstructor & { minimumRenderScale: number })
     | undefined;
-  // Keep most of the display resolution during interaction while giving the GPU
-  // a little headroom so the camera can follow quick pointer movement smoothly.
-  if (ModelViewer) ModelViewer.minimumRenderScale = 0.65;
+  // Keep near-native render resolution during interaction while retaining a small GPU margin.
+  if (ModelViewer) ModelViewer.minimumRenderScale = 0.85;
 }
 
 export function CarModelViewer({ title, color, models, showPlaceholder=false }: { title:string; color:string; models?:{exterior:string|null;interior:string|null}|null; showPlaceholder?:boolean }) {
