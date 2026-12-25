@@ -1,4 +1,4 @@
-import { AtSign, MapPin, MessageCircle, Phone } from "lucide-react";
+import { ArrowUpRight, AtSign, MapPin, MessageCircle, Phone } from "lucide-react";
 import { ContactSection } from "./ContactSection";
 import { CarModelViewer } from "./CarModelViewer";
 import { ViewTracker } from "./ViewTracker";
@@ -14,7 +14,15 @@ const wide = { fontStretch: "118%" } as const;
 
 const primaryButton =
   "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white px-7 text-[0.9375rem] font-medium text-black transition-colors duration-150 hover:bg-white/85";
-const quietLink = "inline-flex items-center gap-2 text-[#9d9d9a] transition-colors duration-150 hover:text-white";
+const quietLink = "inline-flex min-h-10 items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[#d0d0cd] transition duration-150 hover:border-white/35 hover:bg-white/[.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[.98]";
+
+function formatStorePhone(raw: string) {
+  const digits = raw.replace(/\D/g, "");
+  const national = digits.startsWith("55") ? digits.slice(2) : digits;
+  if (national.length === 11) return `(${national.slice(0, 2)}) ${national.slice(2, 7)}-${national.slice(7)}`;
+  if (national.length === 10) return `(${national.slice(0, 2)}) ${national.slice(2, 6)}-${national.slice(6)}`;
+  return `+${digits}`;
+}
 
 /**
  * Página pública do veículo (e a pré-visualização do painel). Recebe os dados já filtrados pelo banco:
@@ -36,6 +44,11 @@ export function VehicleShowroom({ v }: { v: PublicVehicle }) {
   const genericWa = wa
     ? buildWhatsAppUrl(wa, `Olá! Vi a página do ${fullTitle(v)} na ${v.store.name} e gostaria de conhecer os veículos disponíveis.`)
     : null;
+  const mapsUrl = v.store.address
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.store.address)}`
+    : null;
+  const phoneUrl = v.store.phone ? `tel:+${v.store.phone.replace(/\D/g, "")}` : null;
+  const instagramUrl = v.store.instagram ? `https://instagram.com/${v.store.instagram.replace(/^@/, "")}` : null;
 
   return (
     <div style={{ ["--accent" as string]: v.accent_color }} className="min-h-svh bg-black font-sans text-[1.0625rem] leading-[1.6] text-[#e6e6e3]">
@@ -52,14 +65,15 @@ export function VehicleShowroom({ v }: { v: PublicVehicle }) {
         </div>
         <nav aria-label="Contato da loja" className="flex shrink-0 items-center gap-5 text-[0.875rem]">
           {v.store.instagram ? (
-            <a href={`https://instagram.com/${v.store.instagram}`} target="_blank" rel="noopener noreferrer" className={quietLink}>
+            <a href={instagramUrl!} target="_blank" rel="noopener noreferrer" className={quietLink} aria-label={`Abrir Instagram de ${v.store.name}`}>
               <AtSign size={16} strokeWidth={1.5} aria-hidden="true" />
               <span className="hidden sm:inline">@{v.store.instagram}</span>
               <span className="sr-only sm:hidden">Instagram</span>
+              <ArrowUpRight size={14} strokeWidth={1.5} aria-hidden="true" />
             </a>
           ) : null}
           {v.store.phone ? (
-            <a href={`tel:+${v.store.phone}`} className={quietLink}>
+            <a href={phoneUrl!} className={quietLink} aria-label={`Ligar para ${v.store.name}`}>
               <Phone size={16} strokeWidth={1.5} aria-hidden="true" />
               <span className="hidden sm:inline">Ligar</span>
               <span className="sr-only sm:hidden">Ligar para a loja</span>
@@ -96,7 +110,7 @@ export function VehicleShowroom({ v }: { v: PublicVehicle }) {
                 Falar no WhatsApp
               </WhatsAppLink>
             ) : v.store.phone ? (
-              <a href={`tel:+${v.store.phone}`} className={primaryButton}>
+              <a href={phoneUrl!} className={primaryButton}>
                 <Phone size={18} strokeWidth={1.5} aria-hidden="true" />
                 Ligar para a loja
               </a>
@@ -190,24 +204,27 @@ export function VehicleShowroom({ v }: { v: PublicVehicle }) {
           <div className="view-shift flex flex-col items-start gap-6">
             {v.store.description ? <p className="whitespace-pre-line leading-[1.7]">{v.store.description}</p> : null}
             <ul className="flex flex-col gap-3 text-[1.0625rem]">
-              {v.store.address ? (
-                <li className="flex items-start gap-3">
-                  <MapPin size={18} strokeWidth={1.5} className="mt-1 shrink-0 text-[#9d9d9a]" aria-hidden="true" />
-                  {v.store.address}
+              {v.store.address && mapsUrl ? (
+                <li>
+                  <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className={`${quietLink} h-auto min-h-12 max-w-full rounded-2xl py-3 text-left`} aria-label={`Abrir endereço da ${v.store.name} no Google Maps`}>
+                    <MapPin size={18} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
+                    <span>{v.store.address}</span>
+                    <ArrowUpRight size={15} strokeWidth={1.5} className="ml-auto shrink-0" aria-hidden="true" />
+                  </a>
                 </li>
               ) : null}
               {v.store.phone ? (
                 <li>
-                  <a href={`tel:+${v.store.phone}`} className={quietLink}>
+                  <a href={phoneUrl!} className={quietLink} aria-label={`Ligar para ${v.store.name}`}>
                     <Phone size={18} strokeWidth={1.5} aria-hidden="true" />
-                    Ligar para a loja
+                    {formatStorePhone(v.store.phone)}
                   </a>
                 </li>
               ) : null}
               {v.store.instagram ? (
                 <li>
-                  <a href={`https://instagram.com/${v.store.instagram}`} target="_blank" rel="noopener noreferrer" className={quietLink}>
-                    <AtSign size={18} strokeWidth={1.5} aria-hidden="true" />@{v.store.instagram}
+                  <a href={instagramUrl!} target="_blank" rel="noopener noreferrer" className={quietLink} aria-label={`Abrir Instagram de ${v.store.name}`}>
+                    <AtSign size={18} strokeWidth={1.5} aria-hidden="true" />@{v.store.instagram}<ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
                   </a>
                 </li>
               ) : null}
