@@ -1,4 +1,4 @@
-import { Car, LayoutDashboard, MessageCircle, Nfc, Presentation, Settings, Users, type LucideIcon } from "lucide-react";
+import { Car, LayoutDashboard, MessageCircle, Nfc, Settings, Users, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   label: string;
@@ -32,9 +32,5 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Equipe", href: "/painel/equipe", icon: Users, ready: true, adminOnly: true },
       { label: "Configurações", href: "/painel/configuracoes", icon: Settings, ready: true, adminOnly: true },
     ],
-  },
-  {
-    label: "Apresentação",
-    items: [{ label: "Demonstração", href: "/demo", icon: Presentation, ready: true }],
   },
 ];

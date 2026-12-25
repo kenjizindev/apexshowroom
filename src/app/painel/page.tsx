@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { ActivityChart } from "@/components/dashboard/ActivityChart";
 import { KpiStrip } from "@/components/dashboard/KpiStrip";
 import { SegmentedLinks } from "@/components/dashboard/SegmentedLinks";
-import { SetupPanel } from "@/components/dashboard/SetupPanel";
 import { TouchToContact } from "@/components/dashboard/TouchToContact";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyLine, Panel } from "@/components/ui/Panel";
@@ -44,7 +43,6 @@ export default async function PainelPage({ searchParams }: { searchParams: Promi
           <p className="mt-1 text-muted">{subtitle}</p>
         </div>
         <div className="flex items-center gap-2">
-          <ButtonLink href="/demo" variant="secondary">Ver a demonstração</ButtonLink>
           <ButtonLink href="/painel/veiculos/novo">Cadastrar veículo</ButtonLink>
         </div>
       </div>
@@ -83,7 +81,6 @@ export default async function PainelPage({ searchParams }: { searchParams: Promi
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <SetupPanel steps={data.setup} isAdmin={membership.role === "admin"} />
           <Panel title="Veículos mais acessados" outside meta={`${period} dias`}>
             {data.topVehicles.length === 0 ? (
               <EmptyLine>Nenhum veículo publicado ainda.</EmptyLine>

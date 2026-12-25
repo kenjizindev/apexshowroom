@@ -1,8 +1,7 @@
 # Apex Showroom (nome provisório)
 
 SaaS multiempresa para lojas de carros premium: cada carro tem uma etiqueta NFC ou QR Code que abre uma
-página de showroom digital. **Estado atual: Fase 6 de 7** (banco, login, equipe, veículos, showroom público, etiquetas NFC/QR, contatos e métricas).
-Falta a Fase 7: testes finais, revisão de segurança e preparação para o deploy (veja `docs/CONTINUIDADE.md`).
+página de showroom digital. Inclui painel, equipe, veículos, showroom público, etiquetas NFC/QR, contatos e métricas.
 
 ## Como rodar
 
@@ -17,8 +16,7 @@ Falta a Fase 7: testes finais, revisão de segurança e preparação para o depl
    npm run dev
    ```
 
-4. Abra http://localhost:3000/cadastrar, crie sua loja e você cai no painel. A página
-   http://localhost:3000/demo continua pública, sem login.
+4. Abra http://localhost:3000/cadastrar, crie sua loja e você cai no painel.
 
 Sem o `.env.local`, o painel mostra a tela `/configurar` com o passo a passo, em vez de quebrar.
 
@@ -40,7 +38,6 @@ Sem o `.env.local`, o painel mostra a tela `/configurar` com o passo a passo, em
 | `/robots.txt`, `/sitemap.xml` | Gerados automaticamente |
 | `/painel/equipe` | Administrador convida, muda o papel e remove membros |
 | `/painel/configuracoes` | Dados e logotipo da loja usados nas páginas públicas |
-| `/demo` | Demonstração pública com carro ilustrado e seletor de cor |
 
 ## Onde mexer
 

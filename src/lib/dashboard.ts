@@ -26,14 +26,6 @@ export interface ActivityItem {
   at: string;
 }
 
-export interface SetupStep {
-  id: string;
-  label: string;
-  done: boolean;
-  /** Para onde o passo leva quando ainda está pendente. */
-  href?: string;
-}
-
 export interface DashboardData {
   period: Period;
   generatedAt: string;
@@ -47,7 +39,6 @@ export interface DashboardData {
   series: DayPoint[];
   topVehicles: TopVehicle[];
   recent: ActivityItem[];
-  setup: SetupStep[];
 }
 
 /** Dias do período, do mais antigo ao de hoje, no fuso da loja. */
@@ -110,12 +101,5 @@ export async function getDashboardData(
         at: `${formatDayMonth(at)} ${formatTime(at)}`,
       };
     }),
-    setup: [
-      { id: "store", label: "Configurar a loja", done: d.store_configured, href: "/painel/configuracoes" },
-      { id: "vehicle", label: "Cadastrar o primeiro veículo", done: d.vehicles.total > 0, href: "/painel/veiculos/novo" },
-      { id: "publish", label: "Adicionar fotos e publicar", done: d.vehicles.published > 0, href: "/painel/veiculos" },
-      { id: "tag", label: "Gerar a etiqueta ou o QR Code", done: d.tags.total > 0, href: "/painel/etiquetas" },
-      { id: "link", label: "Vincular a etiqueta ao carro", done: d.tags.linked > 0, href: "/painel/etiquetas" },
-    ],
   };
 }

@@ -67,14 +67,11 @@
 
 .num { font-variant-numeric: tabular-nums; }
 
-/* Tinta do carro ilustrado: a única transição da página responde à escolha de cor. */
-.paint { fill: var(--paint); transition: fill 400ms cubic-bezier(0.22, 1, 0.36, 1); }
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 
-/* Única sequência de entrada da página /demo: o nome sobe de uma máscara e o carro acende. */
+/* Entrada dos títulos das páginas públicas do showroom. */
 @keyframes rise { from { transform: translateY(110%); } to { transform: translateY(0); } }
 @keyframes shift { from { transform: translateY(28px); } to { transform: none; } }
 @keyframes lift { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
