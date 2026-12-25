@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useActionState } from "react";
 import { CheckField, Field, FormMessage, SubmitButton, TextAreaField } from "@/components/auth/form-parts";
 import { Panel } from "@/components/ui/Panel";
@@ -10,6 +11,40 @@ import {
 } from "@/lib/vehicles";
 
 type Action = (prev: ActionState, formData: FormData) => Promise<ActionState>;
+
+type CatalogItem = { id: string; name: string; yearFrom?: number | null; yearTo?: number | null; [key: string]: unknown };
+
+function VehicleLookup({ initial }: { initial: Record<string, string> }) {
+  const [brands, setBrands] = useState<CatalogItem[]>([]);
+  const [models, setModels] = useState<CatalogItem[]>([]);
+  const [variants, setVariants] = useState<CatalogItem[]>([]);
+  const [brandId, setBrandId] = useState("");
+  const [modelId, setModelId] = useState("");
+  const [year, setYear] = useState("");
+  const [status, setStatus] = useState("");
+  const [busy,setBusy]=useState(false);
+  useEffect(() => { fetch("/api/vehicle-catalog?kind=brands").then(r=>r.ok?r.json():[]).then(setBrands).catch(()=>setStatus("Catálogo indisponível no momento; você pode preencher os campos manualmente.")); }, []);
+  useEffect(() => { if(!brandId){setModels([]);setModelId("");return;} fetch(`/api/vehicle-catalog?kind=models&id=${encodeURIComponent(brandId)}`).then(r=>r.ok?r.json():[]).then(setModels).catch(()=>setModels([])); }, [brandId]);
+  useEffect(() => { if(!modelId||!/^\\d{4}$/.test(year)){setVariants([]);return;} fetch(`/api/vehicle-catalog?kind=variants&id=${encodeURIComponent(modelId)}&year=${year}`).then(r=>r.ok?r.json():[]).then(setVariants).catch(()=>setVariants([])); }, [modelId,year]);
+  async function applyVariant(id:string) {
+    if(!id)return;setBusy(true);setStatus("");
+    try {
+      const res=await fetch("/api/vehicle-catalog",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
+      if(!res.ok)throw new Error();const data=await res.json() as Record<string,unknown>;
+      const text=(name:string,value:unknown)=>{const el=document.querySelector<HTMLInputElement>(`input[name="${name}"]`);if(el&&value!==null&&value!==undefined&&value!=="")el.value=String(value);};
+      const num=(name:string,value:unknown,scale=1,decimals=0)=>{if(typeof value!=="number"||!Number.isFinite(value))return;const el=document.querySelector<HTMLInputElement>(`input[name="${name}"]`);if(el)el.value=(value*scale).toLocaleString("pt-BR",{maximumFractionDigits:decimals,useGrouping:false});};
+      text("version",variants.find(v=>v.id===id)?.name);text("engine",[data.engineDisplacementCc?`${Number(data.engineDisplacementCc)/1000}L`:null,data.engineCode].filter(Boolean).join(" "));
+      text("fuel",({Petrol:"Gasolina",Diesel:"Diesel",Electric:"Elétrico",PlugInHybrid:"Híbrido plug-in",Hybrid:"Híbrido",Lpg:"GLP",Hydrogen:"Hidrogênio"} as Record<string,string>)[String(data.fuelType)]);
+      text("transmission",({Manual:"Manual",Automatic:"Automático",Cvt:"CVT",Dct:"Dupla embreagem",Other:"Outro"} as Record<string,string>)[String(data.gearboxType)]);
+      text("drivetrain",({Fwd:"Dianteira",Rwd:"Traseira",Awd:"Integral"} as Record<string,string>)[String(data.driveType)]);
+      text("category",({Sedan:"Sedã",Hatchback:"Hatch",Combi:"Perua",Suv:"SUV",Van:"Van",Minivan:"Minivan",Coupe:"Cupê",Cabriolet:"Conversível",Pickup:"Picape",Other:"Outro"} as Record<string,string>)[String(data.bodyType)]);
+      num("powerHp",data.powerBhp,1.01387);num("cylinders",data.engineCylinders);num("displacementCc",data.engineDisplacementCc);num("torqueKgfm",data.torqueNm,0.101972,2);num("acceleration",data.acceleration0100Kph,1,1);
+      const missing=[![data.powerBhp,data.powerKw].some(x=>typeof x==="number")&&"potência",typeof data.engineDisplacementCc!=="number"&&"cilindrada",typeof data.engineCylinders!=="number"&&"cilindros",!data.fuelType&&"combustível",!data.gearboxType&&"câmbio",!data.driveType&&"tração",typeof data.torqueNm!=="number"&&"torque",typeof data.acceleration0100Kph!=="number"&&"aceleração",typeof data.topSpeedKph!=="number"&&"velocidade máxima"].filter(Boolean);
+      setStatus(missing.length?`Dados preenchidos. Complete ou confira: ${missing.join(", ")}.`:"Dados técnicos preenchidos; confira antes de salvar.");
+    } catch {setStatus("Não foi possível carregar essa versão. Tente novamente ou preencha manualmente.");} finally {setBusy(false);}
+  }
+  return <div className="mb-4 rounded-xl border border-rule bg-surface p-4"><p className="text-sm font-medium text-ink">Preencher ficha técnica</p><p className="mt-1 text-small text-muted">Escolha marca, modelo e ano; selecione a versão para importar os dados disponíveis. Confira as informações antes de salvar.</p><div className="mt-3 grid gap-3 sm:grid-cols-4"><select aria-label="Marca do catálogo" className="h-10 rounded-lg bg-rule px-3 text-ink" value={brandId} onChange={e=>{setBrandId(e.target.value);setModelId("");setVariants([]);}}><option value="">Marca</option>{brands.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select><select aria-label="Modelo do catálogo" className="h-10 rounded-lg bg-rule px-3 text-ink" value={modelId} onChange={e=>{setModelId(e.target.value);setVariants([]);}}><option value="">Modelo</option>{models.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select><input aria-label="Ano do veículo para busca" className="h-10 rounded-lg bg-rule px-3 text-ink" inputMode="numeric" placeholder="Ano" value={year} onChange={e=>setYear(e.target.value.replace(/\\D/g,"").slice(0,4))}/><select aria-label="Versão encontrada" className="h-10 rounded-lg bg-rule px-3 text-ink" defaultValue="" onChange={e=>void applyVariant(e.target.value)} disabled={!variants.length||busy}><option value="">{busy?"Carregando ficha…":variants.length?"Escolha a versão":"Versões aparecerão aqui"}</option>{variants.map(v=><option key={v.id} value={v.id}>{v.name} · {v.yearFrom??"?"}{v.yearTo?`–${v.yearTo}`:"+"}</option>)}</select></div>{status&&<p role="status" className="mt-2 text-small text-muted">{status}</p>}</div>;
+}
 
 function Datalist({ id, items }: { id: string; items: string[] }) {
   return (
@@ -50,6 +85,7 @@ export function VehicleForm({
       <FormMessage state={state} />
 
       <Panel title="Identificação" meta="Só marca, modelo e ano do modelo são obrigatórios">
+        <VehicleLookup initial={v} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Marca" name="brand" list="brands" defaultValue={v.brand} error={e.brand} autoComplete="off" required />
           <Field label="Modelo" name="model" defaultValue={v.model} error={e.model} required />

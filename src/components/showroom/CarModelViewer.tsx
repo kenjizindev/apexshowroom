@@ -50,7 +50,7 @@ function keepFullRenderResolution() {
     | undefined;
   // Keep most of the display resolution during interaction while giving the GPU
   // a little headroom so the camera can follow quick pointer movement smoothly.
-  if (ModelViewer) ModelViewer.minimumRenderScale = 0.85;
+  if (ModelViewer) ModelViewer.minimumRenderScale = 0.65;
 }
 
 export function CarModelViewer({ title, color, models, showPlaceholder=false }: { title:string; color:string; models?:{exterior:string|null;interior:string|null}|null; showPlaceholder?:boolean }) {
