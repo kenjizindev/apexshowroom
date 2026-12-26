@@ -53,7 +53,7 @@ export function VehicleShowroom({ v }: { v: PublicVehicle }) {
   return (
     <div style={{ ["--accent" as string]: v.accent_color }} className="min-h-svh bg-black font-sans text-[1.0625rem] leading-[1.6] text-[#e6e6e3]">
       {!v.preview ? <ViewTracker slug={v.slug} /> : null}
-      <header className="mx-auto flex max-w-[110rem] items-center justify-between gap-4 border-b border-white/[.06] px-6 py-5 lg:px-12">
+      <header className="mx-auto flex max-w-[110rem] flex-wrap items-center justify-between gap-x-3 gap-y-3 border-b border-white/[.06] px-4 py-4 sm:px-6 sm:py-5 lg:flex-nowrap lg:px-12">
         <div className="flex min-w-0 items-center gap-3">
           {v.store.logo_path ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -63,7 +63,7 @@ export function VehicleShowroom({ v }: { v: PublicVehicle }) {
             {v.store.name}
           </span>
         </div>
-        <nav aria-label="Contato da loja" className="flex shrink-0 items-center gap-5 text-[0.875rem]">
+        <nav aria-label="Contato da loja" className="flex shrink-0 flex-wrap items-center justify-end gap-2 text-[0.875rem] sm:gap-3 lg:gap-5">
           {v.store.instagram ? (
             <a href={instagramUrl!} target="_blank" rel="noopener noreferrer" className={quietLink} aria-label={`Abrir Instagram de ${v.store.name}`}>
               <AtSign size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -83,7 +83,7 @@ export function VehicleShowroom({ v }: { v: PublicVehicle }) {
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-[110rem] items-end gap-8 px-6 pb-8 pt-8 lg:grid-cols-[1.5fr_1fr] lg:gap-16 lg:px-12 lg:pb-10 lg:pt-12">
+        <section className="mx-auto grid max-w-[110rem] items-end gap-6 px-4 pb-8 pt-7 sm:gap-8 sm:px-6 sm:pt-8 lg:grid-cols-[1.5fr_1fr] lg:gap-16 lg:px-12 lg:pb-10 lg:pt-12">
           <div className="min-w-0">
             {sold || reserved ? (
               <p className="mb-4 inline-flex h-8 items-center rounded-full border border-[var(--accent)] px-4 text-[0.875rem] text-[var(--accent)]">
