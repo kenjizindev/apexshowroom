@@ -51,14 +51,20 @@ export async function POST(request: NextRequest) {
       signal: AbortSignal.timeout(25_000),
       cache: "no-store",
     });
-    if (!response.ok) return NextResponse.json({ error: response.status === 429 ? "A cota gratuita do assistente está ocupada. Tente novamente mais tarde." : "O assistente está indisponível no momento." }, { status: 503 });
-    const payload = await response.json() as { success?: boolean; result?: { response?: unknown } };
+    if (!response.ok) {
+      console.error("[apex-help] Cloudflare HTTP error", { status: response.status });
+      return NextResponse.json({ error: response.status === 429 ? "A cota gratuita do assistente está ocupada. Tente novamente mais tarde." : "A conexão com o assistente falhou. Confira os detalhes do deploy no Netlify." }, { status: 503 });
+    }
+    const payload = await response.json() as { success?: boolean; errors?: Array<{ code?: number }>; result?: { response?: unknown } };
     const answer = payload.result?.response;
     if (!payload.success || typeof answer !== "string" || !answer.trim()) {
-      return NextResponse.json({ error: "Não consegui preparar uma resposta. Tente perguntar de outro jeito." }, { status: 502 });
+      // Log only provider status/error codes, never the user's question, prompt, or token.
+      console.error("[apex-help] Cloudflare returned no text", { success: payload.success, errorCodes: payload.errors?.map((error) => error.code).filter((code) => typeof code === "number") ?? [], resultType: typeof payload.result?.response });
+      return NextResponse.json({ error: "A Cloudflare não devolveu uma resposta. Confira os logs do deploy no Netlify." }, { status: 502 });
     }
     return NextResponse.json({ answer: answer.trim() }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (error) {
+    console.error("[apex-help] Provider request failed", { errorName: error instanceof Error ? error.name : "UnknownError" });
     return NextResponse.json({ error: "O assistente está indisponível no momento." }, { status: 503 });
   }
 }
