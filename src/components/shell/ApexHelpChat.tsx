@@ -48,7 +48,7 @@ export function ApexHelpChat() {
     void send(input);
   }
 
-  return <div className="fixed bottom-4 right-4 z-50">
+  return <div className="fixed bottom-20 right-4 z-50">
     {open ? <section role="dialog" aria-modal="false" aria-labelledby="apex-chat-title" className="mb-3 flex h-[min(36rem,calc(100svh-6rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-ground shadow-2xl">
       <header className="flex items-center justify-between border-b border-line px-4 py-3">
         <div className="flex items-center gap-3">
