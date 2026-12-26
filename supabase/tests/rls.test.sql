@@ -22,6 +22,11 @@ begin
   perform set_config('request.jwt.claims', '', true);
   set local role anon;
 end $$;
+create function t.login_service() returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+  set local role service_role;
+end $$;
 create function t.logout() returns void language plpgsql as $$
 begin
   reset role;
@@ -222,6 +227,7 @@ select t.logout();
 insert into storage.buckets (id, name, public) values ('media', 'media', true) on conflict (id) do nothing;
 select t.login(:'A2');
 insert into storage.objects (bucket_id, name) values ('media', :'org_a' || '/vehicles/' || :'veh_a' || '/f1.webp');
+select t.expect_error(format($$insert into storage.objects (bucket_id, name) values ('media', %L)$$, :'org_a' || '/vehicles/99999999-9999-9999-9999-999999999999/f2.webp'), 'row-level security');
 select t.expect_error(format($$insert into storage.objects (bucket_id, name) values ('media', %L)$$, :'org_b' || '/vehicles/x/f.webp'), 'row-level security');
 select t.expect_error($$insert into storage.objects (bucket_id, name) values ('media', 'pasta-qualquer/f.webp')$$, 'row-level security');
 select t.expect_error($$insert into storage.objects (bucket_id, name) values ('media', 'f.webp')$$, 'row-level security');
@@ -231,6 +237,14 @@ select t.expect_rows(format($$select 1 from storage.objects where name like %L$$
 delete from storage.objects where name like :'org_a' || '%';
 select t.logout();
 select t.expect_rows(format($$select 1 from storage.objects where name like %L$$, :'org_a' || '%'), 1, 'storage: loja B não apaga arquivos da loja A');
+
+-- O limite do 360° também é aplicado no banco, não apenas na rota do app.
+select t.login(:'A1');
+insert into public.vehicle_360_frames (organization_id, vehicle_id, storage_path, position)
+select :'org_a', :'veh_a', 'test-360/' || g, g - 1 from generate_series(1, 36) g;
+select t.expect_error(format($$insert into public.vehicle_360_frames (organization_id, vehicle_id, storage_path, position) values (%L, %L, 'test-360/37', 36)$$, :'org_a', :'veh_a'), 'vehicle_360_limit_reached');
+delete from public.vehicle_360_frames where vehicle_id = :'veh_a';
+select t.logout();
 
 -- ------------------------------------------------------------ perfis, equipe e último administrador
 select t.login(:'A1');
@@ -336,26 +350,29 @@ select t.logout();
 -- ------------------------------------------------------------ métricas e contatos (migration 7)
 update public.vehicles set is_published = true, status = 'available' where id = :'veh_a';
 select t.login_anon();
-select t.assert(public.track_event(:'slug_a', 'view', 'nfc', :'tag_token', 'aaaaaaaaaaaaaaaa'), 'abertura da página é registrada');
-select t.assert(not public.track_event(:'slug_a', 'view', 'nfc', :'tag_token', 'aaaaaaaaaaaaaaaa'), 'mesmo visitante: a segunda abertura em 30 minutos não conta de novo');
-select t.assert(public.track_event(:'slug_a', 'view', 'qr', :'tag_token', 'bbbbbbbbbbbbbbbb'), 'outro visitante conta (origem QR)');
-select t.assert(public.track_event(:'slug_a', 'view', 'nfc', 'ffffffffffffffff', 'cccccccccccccccc'), 'etiqueta que não existe: a visita é aceita, mas como link direto');
-select t.assert(public.track_event(:'slug_a', 'whatsapp_click', 'direct', null, 'aaaaaaaaaaaaaaaa'), 'clique no WhatsApp é registrado');
-select t.assert(not public.track_event(:'slug_a', 'whatsapp_click', 'direct', null, 'aaaaaaaaaaaaaaaa'), 'clique repetido no mesmo minuto não conta');
-select t.assert(not public.track_event(:'slug_a', 'view', 'direct', null, 'não-é-hex-não-é-hex') and not public.track_event(:'slug_a', 'view', 'direct', null, null), 'sem identificador anônimo válido nada é registrado');
-select t.assert(not public.track_event('slug-que-nao-existe', 'view', 'direct', null, 'dddddddddddddddd') and not public.track_event(:'slug_bmw', 'view', 'direct', null, 'dddddddddddddddd'), 'veículo inexistente ou em rascunho não registra');
+select t.expect_error(format($$select public.track_event(%L, 'view', 'direct', null, 'aaaaaaaaaaaaaaaa')$$, :'slug_a'), 'permission denied');
+select t.expect_error(format($$select public.submit_lead(%L, 'info', 'Maria', '11988887777', null, null, 'direct', true, 'aaaaaaaaaaaaaaaa')$$, :'slug_a'), 'permission denied');
 select t.logout();
-select t.expect_rows(format($$select 1 from public.page_views where vehicle_id = %L and visitor_hash = 'cccccccccccccccc' and origin = 'direct'$$, :'veh_a'), 1, 'origem NFC com etiqueta inexistente foi gravada como link direto');
+select t.login_service();
+select t.assert(public.track_event(:'slug_a', 'view', 'nfc', :'tag_token', 'aaaaaaaaaaaaaaaa', null), 'abertura da página é registrada pelo servidor');
+select t.assert(not public.track_event(:'slug_a', 'view', 'nfc', :'tag_token', 'aaaaaaaaaaaaaaaa', null), 'mesmo visitante: a segunda abertura em 30 minutos não conta de novo');
+select t.assert(public.track_event(:'slug_a', 'view', 'qr', :'tag_token', 'bbbbbbbbbbbbbbbb', null), 'outro visitante conta (origem QR)');
+select t.assert(public.track_event(:'slug_a', 'view', 'nfc', 'ffffffffffffffff', 'cccccccccccccccc', null), 'etiqueta que não existe: a visita é aceita, mas como link direto');
+select t.assert(public.track_event(:'slug_a', 'whatsapp_click', 'direct', null, 'aaaaaaaaaaaaaaaa', null), 'clique no WhatsApp é registrado');
+select t.assert(not public.track_event(:'slug_a', 'whatsapp_click', 'direct', null, 'aaaaaaaaaaaaaaaa', null), 'clique repetido no mesmo minuto não conta');
+select t.assert(not public.track_event(:'slug_a', 'view', 'direct', null, 'não-é-hex-não-é-hex', null) and not public.track_event(:'slug_a', 'view', 'direct', null, null, null), 'sem identificador anônimo válido nada é registrado');
+select t.assert(not public.track_event('slug-que-nao-existe', 'view', 'direct', null, 'dddddddddddddddd', null) and not public.track_event(:'slug_bmw', 'view', 'direct', null, 'dddddddddddddddd', null), 'veículo inexistente ou em rascunho não registra');
+select t.logout();select t.expect_rows(format($$select 1 from public.page_views where vehicle_id = %L and visitor_hash = 'cccccccccccccccc' and origin = 'direct'$$, :'veh_a'), 1, 'origem NFC com etiqueta inexistente foi gravada como link direto');
 select t.expect_rows(format($$select 1 from public.page_views where vehicle_id = %L and visitor_hash = 'bbbbbbbbbbbbbbbb' and origin = 'qr' and tag_id is not null$$, :'veh_a'), 1, 'origem QR guarda a etiqueta usada');
 select t.login(:'A2');
-select t.assert(not public.track_event(:'slug_a', 'view', 'direct', null, 'eeeeeeeeeeeeeeee'), 'a equipe da loja logada não conta como visita');
+select t.assert(not public.track_event(:'slug_a', 'view', 'direct', null, 'eeeeeeeeeeeeeeee', :'A2'), 'a equipe da loja logada não conta como visita');
 select t.logout();
 insert into public.page_views (organization_id, vehicle_id, event_type, origin, visitor_hash) select :'org_a', :'veh_a', 'whatsapp_click', 'direct', 'ffffffffffffff01' from generate_series(1, 60);
-select t.login_anon();
-select t.assert(not public.track_event(:'slug_a', 'view', 'direct', null, 'ffffffffffffff01'), 'mais de 60 eventos por minuto do mesmo visitante são barrados');
+select t.login_service();
+select t.assert(not public.track_event(:'slug_a', 'view', 'direct', null, 'ffffffffffffff01', null), 'mais de 60 eventos por minuto do mesmo visitante são barrados');
 select t.logout();
 
-select t.login_anon();
+select t.login_service();
 select t.assert(public.submit_lead(:'slug_a', 'info', '  Maria Souza ', '(11) 98888-7777', null, null, 'qr', true, '1111111111111111') = 'ok', 'contato "solicitar informações" é aceito');
 select t.assert(public.submit_lead(:'slug_a', 'info', 'Maria', '11988887777', null, null, 'direct', false, '1111111111111112') = 'consent_required', 'sem consentimento o contato é recusado');
 select t.assert(public.submit_lead(:'slug_a', 'info', 'M', '11988887777', null, null, 'direct', true, '1111111111111112') = 'invalid_name', 'nome curto demais');
@@ -374,7 +391,7 @@ select t.logout();
 select t.expect_rows(format($$select 1 from public.leads where vehicle_id = %L and phone = '5511988887777'$$, :'veh_a'), 1, 'telefone gravado só com dígitos e DDI (e sem duplicar)');
 select t.expect_rows(format($$select 1 from public.leads where vehicle_id = %L and request_type = 'info' and preferred_date is null and preferred_period is null and consent_at is not null$$, :'veh_a'), 4, 'consentimento registrado; informações não guardam data nem período');
 update public.vehicles set status = 'sold' where id = :'veh_a';
-select t.login_anon();
+select t.login_service();
 select t.assert(public.submit_lead(:'slug_a', 'info', 'Maria Souza', '11988880000', null, null, 'direct', true, '3333333333333333') = 'unavailable', 'veículo vendido não recebe mais contato');
 select t.logout();
 select t.login(:'A2');

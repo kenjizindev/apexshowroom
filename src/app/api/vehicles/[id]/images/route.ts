@@ -4,11 +4,14 @@ import { dbErrorMessage } from "@/lib/actions";
 import { MAX_UPLOAD_BYTES, UUID_RE, sniffImage } from "@/lib/media";
 import { createClient } from "@/lib/supabase/server";
 import { MEDIA_BUCKET } from "@/lib/vehicles";
+import { exceedsBodyLimit, hasSameOrigin } from "@/lib/request-security";
 
 const json = (error: string, status: number) => NextResponse.json({ error }, { status });
 
 /** Recebe UMA foto já reduzida pelo navegador, guarda no Storage e registra na galeria do veículo. */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  if (!hasSameOrigin(request)) return json("Origem da solicitação inválida.", 403);
+  if (exceedsBodyLimit(request, MAX_UPLOAD_BYTES + 64 * 1024, true)) return json("A foto ultrapassa o limite de envio.", 413);
   const { id } = await params;
   if (!UUID_RE.test(id)) return json("Veículo inválido.", 400);
 
@@ -20,7 +23,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { data: vehicle } = await supabase.from("vehicles").select("id, organization_id, slug").eq("id", id).maybeSingle();
   if (!vehicle) return json("Veículo não encontrado.", 404);
 
-  const form = await request.formData();
+  let form: FormData;
+  try { form = await request.formData(); } catch { return json("Não foi possível ler o arquivo enviado.", 400); }
   const file = form.get("file");
   if (!(file instanceof File)) return json("Nenhuma foto recebida.", 400);
   if (file.size > MAX_UPLOAD_BYTES) return json("A foto continua grande demais depois de reduzida. Tente outra.", 413);

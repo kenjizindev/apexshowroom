@@ -2,10 +2,13 @@ import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { UUID_RE } from "@/lib/media";
+import { exceedsBodyLimit, hasSameOrigin, isValidGlb } from "@/lib/request-security";
 
 const bucket="vehicle-models";
 const json=(error:string,status:number)=>NextResponse.json({error},{status});
 export async function POST(request:NextRequest,{params}:{params:Promise<{id:string}>}) {
+  if(!hasSameOrigin(request))return json("Origem da solicitação inválida.",403);
+  if(exceedsBodyLimit(request,30*1024*1024+64*1024,true))return json("Arquivo grande demais.",413);
   const {id}=await params;if(!UUID_RE.test(id))return json("Veículo inválido.",400);
   const db=await createClient();const {data:auth}=await db.auth.getClaims();if(!auth?.claims?.sub)return json("Entre novamente para enviar o modelo.",401);
   const {data:vehicle}=await db.from("vehicles").select("id,organization_id,slug").eq("id",id).maybeSingle();if(!vehicle)return json("Veículo não encontrado.",404);
@@ -13,7 +16,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
   const kind=String(form.get("kind")??"");const file=form.get("file");
   if(!["exterior","interior"].includes(kind))return json("Escolha interior ou exterior.",400);
   if(!(file instanceof File)||file.size<16||file.size>30*1024*1024)return json("O arquivo deve ser GLB e ter até 30 MB.",413);
-  const bytes=new Uint8Array(await file.arrayBuffer());if(bytes[0]!==0x67||bytes[1]!==0x6c||bytes[2]!==0x54||bytes[3]!==0x46)return json("Arquivo inválido. Use um modelo .glb.",415);
+  const bytes=new Uint8Array(await file.arrayBuffer());if(!isValidGlb(bytes))return json("Arquivo GLB inválido ou incompleto.",415);
   const path=`${vehicle.organization_id}/vehicles/${id}/${kind}-${crypto.randomUUID()}.glb`;
   const {error:uploadError}=await db.storage.from(bucket).upload(path,bytes,{contentType:"model/gltf-binary",cacheControl:"31536000",upsert:false});if(uploadError)return json("Não foi possível guardar o modelo.",502);
   const column=kind==="exterior"?"exterior_path":"interior_path";
@@ -25,6 +28,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
   revalidatePath(`/v/${vehicle.slug}`);return NextResponse.json({ok:true});
 }
 export async function DELETE(request:NextRequest,{params}:{params:Promise<{id:string}>}) {
+  if(!hasSameOrigin(request))return json("Origem da solicitação inválida.",403);
   const {id}=await params;if(!UUID_RE.test(id))return json("Veículo inválido.",400);
   const db=await createClient();const {data:auth}=await db.auth.getClaims();if(!auth?.claims?.sub)return json("Entre novamente.",401);
   const kind=request.nextUrl.searchParams.get("kind");if(!["exterior","interior"].includes(kind??""))return json("Vista inválida.",400);

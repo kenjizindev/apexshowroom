@@ -7,5 +7,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  // Uploads validate session, role and Origin in their Route Handler. Exclude them so Proxy does not buffer GLBs.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|api/organization/logo|api/vehicles/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };

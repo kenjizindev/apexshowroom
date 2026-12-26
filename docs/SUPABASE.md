@@ -19,11 +19,15 @@ No menu lateral, abra **SQL Editor**. Para cada arquivo abaixo, **nesta ordem**,
 
 7. `supabase/migrations/20261123120000_tracking_and_leads.sql` (Fase 6: registro de acessos e recebimento de contatos)
 
-8. `supabase/migrations/20261208120000_vehicle_models_3d.sql` (modelos 3D externos e internos em GLB)
+8. `supabase/migrations/20261207120000_vehicle_360.sql` (quadros 360°)
+9. `supabase/migrations/20261208120000_vehicle_models_3d.sql` (modelos 3D externos e internos em GLB)
+10. `supabase/migrations/20261209090000_vehicle_limit_50.sql` (limite de 50 veículos)
+11. `supabase/migrations/20261209100000_enable_server_tracking_rpcs.sql` (RPCs do servidor, regras de caminho de mídia e limite 360° no banco)
+12. `supabase/migrations/20261209110000_revoke_browser_tracking_rpcs.sql` (remove acesso público antigo depois do deploy)
 
 > Quem já rodou até a sexta só precisa rodar a **sétima**.
 
-> Para ativar o upload dos modelos 3D em um banco que já está na Fase 6, rode somente a migration **20261208120000_vehicle_models_3d.sql**. A migration anterior `20261207120000_vehicle_360.sql` é de um protótipo de fotos 360° e não é necessária para o recurso GLB.
+> Para atualizar um banco existente sem interromper contatos: aplique primeiro `20261209100000_enable_server_tracking_rpcs.sql`, configure a chave do servidor e publique o código. Depois que o novo deploy estiver ativo, aplique `20261209110000_revoke_browser_tracking_rpcs.sql`. Não reaplique migrations antigas.
 
 Se o SQL Editor perguntar sobre "RLS" ou "destructive operation", pode confirmar: as migrations já ativam o RLS em todas as tabelas.
 
@@ -83,7 +87,7 @@ Ao final deve aparecer "TODOS OS TESTES PASSARAM". **Nunca** rode o arquivo `00_
 - Para gravar: use um aplicativo gratuito de NFC no celular, escolha gravar um registro do tipo URL e cole o endereço. Teste antes de travar o chip contra regravação, porque travar não tem volta.
 
 ## Contatos e métricas (Fase 6)
-- **Segredo das métricas.** No `.env.local`, preencha `TRACKING_SECRET` com um texto longo e aleatório. Para gerar um: rode `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` e cole o resultado. Ele protege o identificador anônimo dos visitantes. Sem ele o sistema usa um valor menos seguro. **Nunca divulgue** esse valor.
+- **Segredos do servidor (necessários para contatos e métricas).** Defina `SUPABASE_SECRET_KEY` com a chave Secret do Supabase (Settings → API Keys) em `.env.local` e no ambiente de produção. A chave antiga `SUPABASE_SERVICE_ROLE_KEY` também é aceita. Nunca use prefixo `NEXT_PUBLIC_`, nunca a coloque em código do navegador e nunca a compartilhe. Defina `TRACKING_SECRET` com 32 bytes aleatórios; gere com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Contatos e métricas deixam de aceitar chamadas diretas do navegador ao RPC.
 - **O que é registrado:** a abertura da página (depois que ela carrega no navegador), o clique no WhatsApp e os pedidos de contato. Não há cookies de rastreamento e **nenhum IP é guardado**: só um identificador que muda todo dia.
 - **Origem do acesso.** O endereço gravado no **chip NFC** termina em `?via=nfc` e o do **QR Code** em `?via=qr` (a tela de cada etiqueta mostra os dois). É isso que separa NFC, QR e link direto nas métricas. O link sem esse trecho conta como "link direto". **Quem já gravou chips ou imprimiu QR Codes antes da Fase 6 precisa regravar com os endereços novos** (o endereço antigo continua funcionando, só não identifica a origem).
 - **Contatos.** Os pedidos aparecem em *Contatos*, com botão para responder no WhatsApp. O administrador pode excluir um contato (direito de exclusão do cliente).

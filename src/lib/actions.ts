@@ -25,11 +25,18 @@ export function parseForm<T extends z.ZodType>(schema: T, formData: FormData, ke
 /** Endereço público do sistema (para links de e-mail e de convite). */
 export async function siteOrigin() {
   const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
-  if (fromEnv) return fromEnv;
+  if (fromEnv) {
+    const parsed = new URL(fromEnv);
+    if (parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search || parsed.hash || (process.env.NODE_ENV === "production" && parsed.protocol !== "https:")) {
+      throw new Error("NEXT_PUBLIC_SITE_URL deve ser uma origem HTTPS válida em produção.");
+    }
+    return parsed.origin;
+  }
+  if (process.env.NODE_ENV === "production") throw new Error("NEXT_PUBLIC_SITE_URL precisa estar configurada em produção.");
   const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
+  const host = h.get("host") ?? "localhost:3000";
+  if (!/^(localhost(?::\d+)?|127\.0\.0\.1(?::\d+)?)$/.test(host)) throw new Error("Defina NEXT_PUBLIC_SITE_URL para este ambiente.");
+  return `http://${host}`;
 }
 
 /** Só aceita destinos internos (impede redirecionamento aberto para outro site). */

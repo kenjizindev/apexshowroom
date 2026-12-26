@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import type { ActionState } from "@/lib/action-state";
-import { createPublicClient } from "@/lib/supabase/public";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { isBot, visitorHash } from "@/lib/tracking";
 
 const schema = z.object({
@@ -51,7 +51,9 @@ export async function submitLeadAction(slug: string, _prev: ActionState, formDat
   // Campo-isca invisível: pessoas não preenchem; robôs sim. Finge sucesso e não grava nada.
   if (d.website !== "" || isBot(h.get("user-agent"))) return { status: "success", message: SUCCESS[d.type] };
 
-  const { data, error } = await createPublicClient().rpc("submit_lead", {
+  let result: { data: unknown; error: unknown };
+  try {
+    result = await createAdminClient().rpc("submit_lead", {
     p_slug: slug,
     p_type: d.type,
     p_name: d.name,
@@ -60,8 +62,12 @@ export async function submitLeadAction(slug: string, _prev: ActionState, formDat
     p_period: d.type === "info" || d.period === "" ? null : d.period,
     p_origin: d.origin,
     p_consent: d.consent === "on",
-    p_visitor: visitorHash(h),
-  });
+      p_visitor: visitorHash(h),
+    });
+  } catch {
+    return { status: "error", message: "O recebimento de contatos está temporariamente indisponível. Tente novamente em instantes.", values };
+  }
+  const { data, error } = result;
   if (error) return { status: "error", message: "Não foi possível enviar agora. Tente de novo em instantes ou fale com a loja pelo WhatsApp.", values };
   if (data !== "ok") return { status: "error", message: MESSAGES[String(data)] ?? "Não foi possível enviar. Tente de novo.", values };
   return { status: "success", message: SUCCESS[d.type] };

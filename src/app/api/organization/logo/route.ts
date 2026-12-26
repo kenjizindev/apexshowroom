@@ -3,16 +3,20 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getAppContext } from "@/lib/auth/context";
 import { MAX_UPLOAD_BYTES, sniffImage } from "@/lib/media";
 import { MEDIA_BUCKET } from "@/lib/vehicles";
+import { exceedsBodyLimit, hasSameOrigin } from "@/lib/request-security";
 
 const json = (error: string, status: number) => NextResponse.json({ error }, { status });
 
 /** Logotipo da loja: só administrador (o banco também confere). */
 export async function POST(request: NextRequest) {
+  if (!hasSameOrigin(request)) return json("Origem da solicitação inválida.", 403);
+  if (exceedsBodyLimit(request, MAX_UPLOAD_BYTES + 64 * 1024, true)) return json("Arquivo grande demais.", 413);
   const ctx = await getAppContext();
   if (!ctx) return json("Entre novamente.", 401);
   if (!ctx.membership || ctx.membership.role !== "admin") return json("Só o administrador altera o logotipo.", 403);
 
-  const form = await request.formData();
+  let form: FormData;
+  try { form = await request.formData(); } catch { return json("Não foi possível ler o arquivo enviado.", 400); }
   const file = form.get("file");
   if (!(file instanceof File)) return json("Nenhum arquivo recebido.", 400);
   if (file.size > MAX_UPLOAD_BYTES) return json("Arquivo grande demais.", 413);
