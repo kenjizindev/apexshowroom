@@ -55,11 +55,24 @@ export async function POST(request: NextRequest) {
       console.error("[apex-help] Cloudflare HTTP error", { status: response.status });
       return NextResponse.json({ error: response.status === 429 ? "A cota gratuita do assistente está ocupada. Tente novamente mais tarde." : "A conexão com o assistente falhou. Confira os detalhes do deploy no Netlify." }, { status: 503 });
     }
-    const payload = await response.json() as { success?: boolean; errors?: Array<{ code?: number }>; result?: { response?: unknown } };
-    const answer = payload.result?.response;
-    if (!payload.success || typeof answer !== "string" || !answer.trim()) {
+    const payload = await response.json() as {
+      success?: boolean;
+      errors?: Array<{ code?: number }>;
+      result?: { response?: unknown; generated_text?: unknown; choices?: Array<{ text?: unknown; message?: { content?: unknown } }> };
+      choices?: Array<{ text?: unknown; message?: { content?: unknown } }>;
+    };
+    const result = payload.result;
+    const answer = [
+      result?.response,
+      result?.generated_text,
+      result?.choices?.[0]?.message?.content,
+      result?.choices?.[0]?.text,
+      payload.choices?.[0]?.message?.content,
+      payload.choices?.[0]?.text,
+    ].find((value): value is string => typeof value === "string" && Boolean(value.trim()));
+    if (!payload.success || !answer?.trim()) {
       // Log only provider status/error codes, never the user's question, prompt, or token.
-      console.error("[apex-help] Cloudflare returned no text", { success: payload.success, errorCodes: payload.errors?.map((error) => error.code).filter((code) => typeof code === "number") ?? [], resultType: typeof payload.result?.response });
+      console.error("[apex-help] Cloudflare returned an unexpected payload", { success: payload.success, errorCodes: payload.errors?.map((error) => error.code).filter((code) => typeof code === "number") ?? [], resultKeys: result && typeof result === "object" ? Object.keys(result) : [] });
       return NextResponse.json({ error: "A Cloudflare não devolveu uma resposta. Confira os logs do deploy no Netlify." }, { status: 502 });
     }
     return NextResponse.json({ answer: answer.trim() }, { headers: { "Cache-Control": "no-store" } });
