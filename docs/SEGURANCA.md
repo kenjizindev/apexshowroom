@@ -6,6 +6,7 @@
 - O HMAC de visitante usa `TRACKING_SECRET` obrigatório e o IP de conexão entregue pelo Netlify em produção. O app não guarda o IP. O `X-Forwarded-For` controlável pelo cliente não é usado em produção.
 - As rotas de alteração exigem `Origin` igual à origem do app. Uploads exigem `Content-Length` e rejeitam tamanhos acima dos limites antes de ler o formulário; upload GLB verifica versão e comprimento declarado.
 - GLBs vão do navegador direto ao Supabase Storage por URL de upload temporária. O servidor autoriza o caminho com a sessão/RLS e valida o arquivo após o upload; o GLB não atravessa o limite de payload do Netlify.
+- O chat de ajuda só recebe a pergunta atual e trechos de uma base estática do Apex. A rota verifica autenticação, não consulta banco/Storage de tenant, não persiste o chat e não envia dados da loja ao modelo.
 - Storage valida que o caminho pertence a uma loja do usuário e, em arquivos de veículo, a um veículo existente daquela loja. O banco impõe o limite de 36 quadros 360° inclusive em uploads paralelos.
 - Links de autenticação/convite usam `NEXT_PUBLIC_SITE_URL` confiável; em produção, configure HTTPS. Cabeçalhos incluem `nosniff`, política de referrer, bloqueio de framing, restrição de câmera/microfone/localização e HSTS.
 

@@ -58,6 +58,7 @@ Sem o `.env.local`, o painel mostra a tela `/configurar` com o passo a passo, em
 ## Segurança (resumo)
 
 - Todo acesso aos dados passa pelo RLS do Postgres: uma loja nunca lê nem altera dados de outra, mesmo alterando IDs ou URLs.
-- A chave usada no navegador é a **publishable**. A chave `secret`/`service_role` não é usada em lugar nenhum e **nunca** deve ir para o `.env.local` deste projeto.
+- A chave usada no navegador é a **publishable**. Chaves `secret`/`service_role`, `TRACKING_SECRET` e `CLOUDFLARE_AI_TOKEN` são só do servidor; nunca use o prefixo `NEXT_PUBLIC_` nelas.
+- O assistente responde dúvidas do Apex a partir de uma base de ajuda fixa. Não consulta dados de lojas, veículos ou contatos.
 - Plano, status da assinatura e limites não podem ser editados pelo usuário (permissão por coluna no banco).
 - O endereço provisório serve só para desenvolver: **não grave etiquetas NFC físicas antes de ter o domínio definitivo**.

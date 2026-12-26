@@ -8,6 +8,7 @@ import { signOutAction } from "@/app/(auth)/actions";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { formatInt } from "@/lib/format";
 import { NAV_GROUPS } from "./nav";
+import { ApexHelpChat } from "./ApexHelpChat";
 
 export interface Account {
   storeName: string;
@@ -161,6 +162,7 @@ export function AppShell({ usage, account, children }: { usage: PlanUsage; accou
       ) : null}
 
       <main className="min-w-0 px-4 pb-12 pt-6 lg:px-7 lg:pt-8">{children}</main>
+      <ApexHelpChat />
     </div>
   );
 }

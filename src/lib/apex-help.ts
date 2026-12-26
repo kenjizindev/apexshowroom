@@ -1,0 +1,66 @@
+/** Curated product help only. Never build this context from tenant records or user-generated content. */
+export const APEX_HELP_DOCUMENTS = [
+  {
+    title: "Visão geral",
+    text: "Apex Showroom é um sistema para lojas de veículos. O painel permite cadastrar carros, organizar a equipe, criar etiquetas NFC e QR, acompanhar contatos e métricas. Cada veículo publicado tem uma página pública que pode ser aberta pelo endereço do carro, NFC ou QR.",
+    keywords: ["apex", "showroom", "sistema", "painel", "começar", "visão geral", "funciona"],
+  },
+  {
+    title: "Cadastrar e publicar veículos",
+    text: "No painel, abra Veículos e escolha Cadastrar veículo. Informe marca, modelo e ano para procurar versões e ficha técnica no catálogo. Revise os dados porque catálogo pode faltar ou divergir. Complete preço, descrição e fotos. Salve como rascunho e publique quando os dados estiverem prontos. O limite atual é 50 veículos por loja.",
+    keywords: ["veículo", "carro", "cadastrar", "modelo", "ano", "versão", "ficha", "publicar", "rascunho", "limite", "50"],
+  },
+  {
+    title: "Fotos e página do veículo",
+    text: "A página pública é /v/ seguido pelo endereço do veículo. Fotos são enviadas pela edição do veículo. Uma foto de capa aparece primeiro; a galeria aceita até 20 fotos por veículo. Preço, ficha técnica e links de contato dependem das informações salvas e das opções de exibição escolhidas.",
+    keywords: ["foto", "galeria", "capa", "página", "público", "endereço", "preço", "informações"],
+  },
+  {
+    title: "Modelos 3D GLB",
+    text: "Na edição do veículo, a área Modelos 3D reais permite enviar os arquivos GLB de exterior e interior separadamente. O limite é 30 MB por arquivo. Se uma vista não tiver arquivo real, a demonstração provisória pode aparecer. O arquivo precisa ser GLB versão 2. O upload vai direto ao Supabase Storage com autorização temporária; não coloque a chave do Supabase em arquivos GLB.",
+    keywords: ["3d", "glb", "modelo", "exterior", "interior", "upload", "arquivo", "30 mb", "storage"],
+  },
+  {
+    title: "Etiquetas NFC e QR",
+    text: "Abra Etiquetas no painel para criar, vincular e imprimir etiquetas QR. Cada etiqueta tem um endereço fixo. Para NFC, grave esse endereço no chip usando um aplicativo de gravação NFC. Uma etiqueta deve ser ligada a um veículo publicado para abrir a página dele; sem vínculo, mostra uma página neutra. O limite configurado é 200 etiquetas por loja.",
+    keywords: ["etiqueta", "nfc", "qr", "chip", "gravar", "vincular", "imprimir", "200"],
+  },
+  {
+    title: "Contatos e métricas",
+    text: "Os visitantes podem pedir informações ou agendar visita/test drive pela página do veículo e precisam autorizar o contato. Os pedidos aparecem em Contatos. Métricas registram abertura de página, clique de WhatsApp e origem NFC, QR ou link direto. A equipe da própria loja não deve contar como visita.",
+    keywords: ["contato", "lead", "visita", "test drive", "whatsapp", "métrica", "visualização", "origem"],
+  },
+  {
+    title: "Equipe e acesso",
+    text: "O administrador da loja pode convidar funcionários pela área Equipe e gerenciar membros. Funcionários podem trabalhar nos veículos e etiquetas conforme as permissões do sistema; configurações de loja e gerenciamento da equipe são restritas ao administrador. Cada usuário só deve acessar os dados da própria loja.",
+    keywords: ["equipe", "funcionário", "administrador", "convite", "permissão", "usuário", "acesso"],
+  },
+  {
+    title: "Supabase, Netlify e publicação",
+    text: "O Supabase guarda autenticação, banco e arquivos; o Netlify publica a aplicação. Variáveis NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY e NEXT_PUBLIC_SITE_URL podem estar no ambiente do app. SUPABASE_SECRET_KEY e TRACKING_SECRET são apenas server-side e não podem começar com NEXT_PUBLIC_. Depois de mudar variáveis no Netlify, publique um novo deploy. Migrations SQL existentes não devem ser reaplicadas sem instrução específica.",
+    keywords: ["supabase", "netlify", "deploy", "publicar", "variável", "chave", "secret", "migration", "sql", "erro"],
+  },
+  {
+    title: "Limites do assistente",
+    text: "Este assistente explica somente o uso do Apex Showroom com base neste guia. Ele não acessa veículos cadastrados, contatos, dados ou configurações de nenhuma loja, não executa ações no painel e não deve pedir senhas, tokens ou chaves. Para um caso específico da conta, fale com o administrador da loja.",
+    keywords: ["assistente", "chatbot", "dados", "privacidade", "senha", "token", "chave", "segurança"],
+  },
+] as const;
+
+const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Select only relevant fixed help documents. The user's message is never stored or added to this corpus. */
+export function getRelevantApexHelp(question: string): string[] {
+  const q = normalize(question);
+  const qWords = new Set(q.split(/[^a-z0-9]+/).filter((word) => word.length > 2));
+  return APEX_HELP_DOCUMENTS
+    .map((doc) => {
+      const terms = [doc.title, ...doc.keywords, ...doc.text.split(/[^\p{L}\p{N}]+/u)].map(normalize);
+      const score = terms.reduce((sum, term) => sum + (term.length > 2 && qWords.has(term) ? 1 : 0), 0);
+      return { doc, score };
+    })
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+    .map(({ doc }) => `## ${doc.title}\n${doc.text}`);
+}
