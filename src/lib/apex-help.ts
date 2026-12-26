@@ -32,8 +32,8 @@ export const APEX_HELP_DOCUMENTS = [
   },
   {
     title: "Equipe e acesso",
-    text: "O administrador da loja pode convidar funcionários pela área Equipe e gerenciar membros. Funcionários podem trabalhar nos veículos e etiquetas conforme as permissões do sistema; configurações de loja e gerenciamento da equipe são restritas ao administrador. Cada usuário só deve acessar os dados da própria loja.",
-    keywords: ["equipe", "funcionário", "administrador", "convite", "permissão", "usuário", "acesso"],
+    text: "Para trazer um funcionário para dentro do Apex, o administrador da loja deve abrir Equipe no painel e enviar um convite para o e-mail da pessoa. Depois que ela aceitar e criar ou acessar a conta, passa a aparecer como membro da equipe. Funcionários podem trabalhar nos veículos e etiquetas conforme as permissões do sistema; configurações da loja e gerenciamento da equipe são restritas ao administrador. Cada usuário só deve acessar os dados da própria loja. Se a opção de convidar não aparecer, confirme que sua conta é administradora da loja.",
+    keywords: ["equipe", "funcionário", "funcionarios", "colaborador", "colaboradores", "administrador", "convite", "convidar", "adicionar", "incluir", "trazer", "cadastrar", "acesso", "entrar", "adicionar pessoa", "chamar para equipe", "dentro do apex", "para cá", "pra ca", "permissão", "usuário"],
   },
   {
     title: "Supabase, Netlify e publicação",
@@ -52,11 +52,16 @@ const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u0
 /** Select only relevant fixed help documents. The user's message is never stored or added to this corpus. */
 export function getRelevantApexHelp(question: string): string[] {
   const q = normalize(question);
-  const qWords = new Set(q.split(/[^a-z0-9]+/).filter((word) => word.length > 2));
+  // Common conversational words add noise and used to hide short informal requests
+  // such as "trazer meu funcionário pra cá" from the fixed help corpus.
+  const stopWords = new Set(["como", "posso", "quero", "meu", "minha", "para", "pra", "aqui", "ca", "dentro", "que", "um", "uma", "por", "favor", "faz", "fazer", "tem", "ter", "consigo", "gostaria", "preciso", "sobre", "onde", "qual", "isso", "esse", "essa", "com", "sem", "no", "na", "do", "da", "dos", "das", "os", "as", "e"]);
+  const qWords = new Set(q.split(/[^a-z0-9]+/).filter((word) => word.length > 2 && !stopWords.has(word)));
   return APEX_HELP_DOCUMENTS
     .map((doc) => {
-      const terms = [doc.title, ...doc.keywords, ...doc.text.split(/[^\p{L}\p{N}]+/u)].map(normalize);
-      const score = terms.reduce((sum, term) => sum + (term.length > 2 && qWords.has(term) ? 1 : 0), 0);
+      // Match against curated aliases and title, not every word in prose; this keeps
+      // retrieval focused while making informal synonyms explicit and maintainable.
+      const terms = [doc.title, ...doc.keywords].flatMap((term) => normalize(term).split(/[^a-z0-9]+/)).filter((term) => term.length > 2);
+      const score = new Set(terms).size ? [...new Set(terms)].reduce((sum, term) => sum + (qWords.has(term) ? 1 : 0), 0) : 0;
       return { doc, score };
     })
     .filter(({ score }) => score > 0)

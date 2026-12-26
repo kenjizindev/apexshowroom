@@ -4,6 +4,8 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { Bot, MessageCircle, Send, X } from "lucide-react";
 
 type ChatMessage = { role: "user" | "assistant"; text: string };
+const HISTORY_KEY = "apex-help-history-v1";
+const HISTORY_TTL = 24 * 60 * 60 * 1000;
 const SUGGESTIONS = ["Como cadastro um veículo?", "Como envio o modelo 3D?", "Como crio uma etiqueta NFC?"];
 
 export function ApexHelpChat() {
@@ -11,8 +13,27 @@ export function ApexHelpChat() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [historyReady, setHistoryReady] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(HISTORY_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as { expiresAt?: number; messages?: ChatMessage[] };
+        if (typeof saved.expiresAt === "number" && saved.expiresAt > Date.now() && Array.isArray(saved.messages)) setMessages(saved.messages);
+        else localStorage.removeItem(HISTORY_KEY);
+      }
+    } catch { localStorage.removeItem(HISTORY_KEY); }
+    setHistoryReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!historyReady) return;
+    if (messages.length === 0) { localStorage.removeItem(HISTORY_KEY); return; }
+    localStorage.setItem(HISTORY_KEY, JSON.stringify({ expiresAt: Date.now() + HISTORY_TTL, messages }));
+  }, [messages, historyReady]);
 
   useEffect(() => {
     if (open) {
@@ -57,7 +78,7 @@ export function ApexHelpChat() {
         </div>
         <button type="button" aria-label="Fechar ajuda" onClick={() => setOpen(false)} className="grid size-9 place-items-center rounded-full text-muted hover:bg-raised"><X size={18} /></button>
       </header>
-      <div className="border-b border-line bg-raised/40 px-4 py-2 text-xs leading-5 text-faint">Respondo apenas sobre o Apex. Não envie senhas, chaves ou dados privados de clientes.</div>
+      <div className="border-b border-line bg-raised/40 px-4 py-2 text-xs leading-5 text-faint">Respondo apenas sobre o Apex. O histórico fica neste navegador por até 24 horas. Não envie senhas, chaves ou dados privados de clientes.</div>
       <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
         {messages.length === 0 ? <div>
           <p className="mb-3 rounded-2xl rounded-tl-sm bg-raised p-3 text-sm leading-6 text-ink">Oi! Posso ajudar com dúvidas sobre o painel, veículos, etiquetas NFC e QR, contatos ou modelos 3D.</p>
