@@ -19,7 +19,7 @@ async function loadViewer() {
   ModelViewerElement.minimumRenderScale = window.matchMedia("(pointer: coarse)").matches ? 0.6 : 0.85;
 }
 
-function ModelStage({ path, title }: { path: string; title: string }) {
+function ModelStage({ path, title, close }: { path: string; title: string; close: boolean }) {
   const ref = useRef<HTMLElement>(null);
   const [defined, setDefined] = useState(false);
   const [phase, setPhase] = useState<Phase>("loading");
@@ -27,18 +27,49 @@ function ModelStage({ path, title }: { path: string; title: string }) {
   const [touched, setTouched] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [still, setStill] = useState(false);
+  // Tela deitada: sobra largura, então o carro pode ocupar bem mais do palco.
+  const [wide, setWide] = useState(false);
+  // Monitor comum: desenha com o dobro da resolução e reduz, para as bordas não ficarem serrilhadas.
+  const [sharp, setSharp] = useState(false);
 
   useEffect(() => {
     let active = true;
     setStill(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    setSharp(window.devicePixelRatio < 1.5 && window.matchMedia("(hover: hover) and (pointer: fine)").matches);
+    const landscape = window.matchMedia("(min-aspect-ratio: 5/4)");
+    const onTurn = () => setWide(landscape.matches);
+    onTurn();
+    landscape.addEventListener("change", onTurn);
     loadViewer().then(
       () => active && setDefined(true),
       () => active && setPhase("error"),
     );
     return () => {
       active = false;
+      landscape.removeEventListener("change", onTurn);
     };
   }, [attempt]);
+
+  // Fluidez vem antes da nitidez: se o computador não acompanhar, volta à resolução normal.
+  useEffect(() => {
+    if (!sharp || phase !== "ready") return;
+    let frame = 0;
+    let last = 0;
+    const times: number[] = [];
+    const tick = (now: number) => {
+      // Intervalos longos são aba em segundo plano, não lentidão.
+      if (last && now - last < 500) times.push(now - last);
+      last = now;
+      if (times.length < 90) frame = requestAnimationFrame(tick);
+      else if (times.slice(30).sort((a, b) => a - b)[30] > 24) setSharp(false);
+    };
+    // Espera o giro automático começar, quando o carro é desenhado sem parar.
+    const timer = window.setTimeout(() => (frame = requestAnimationFrame(tick)), 1500);
+    return () => {
+      window.clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
+  }, [sharp, phase]);
 
   useEffect(() => {
     const el = ref.current;
@@ -70,7 +101,7 @@ function ModelStage({ path, title }: { path: string; title: string }) {
   };
 
   return (
-    <div className="stage relative h-[clamp(15rem,58svh,44rem)] w-full overflow-hidden">
+    <div className="stage relative h-[clamp(15rem,58svh,44rem)] lg:h-[clamp(24rem,66svh,52rem)] w-full overflow-hidden">
       {defined
         ? createElement("model-viewer", {
             key: attempt,
@@ -83,18 +114,27 @@ function ModelStage({ path, title }: { path: string; title: string }) {
             "disable-pan": "",
             "disable-tap": "",
             "rotation-per-second": "8deg",
-            "interpolation-decay": "20",
+            "auto-rotate-delay": "1000",
+            // O dobro do tamanho pede o dobro da resposta ao arrastar.
+            "orbit-sensitivity": sharp ? "2" : "1",
+            "interpolation-decay": "80",
             "touch-action": "pan-y",
             "shadow-intensity": "0.8",
             exposure: "1.2",
             "tone-mapping": "aces",
             "environment-image": "neutral",
             "interaction-prompt": "none",
-            "camera-orbit": "25deg 74deg 95%",
-            "field-of-view": "30deg",
+            "camera-orbit": close && wide ? "25deg 76deg 68%" : "25deg 74deg 95%",
+            "field-of-view": close && wide ? "24deg" : "30deg",
             loading: "eager",
             className: `transition-opacity duration-700 ${phase === "ready" ? "opacity-100" : "opacity-0"}`,
-            style: { width: "100%", height: "100%", background: "transparent", "--poster-color": "transparent", "--progress-bar-color": "transparent" },
+            style: {
+              ...(sharp ? { width: "200%", height: "200%" } : { width: "100%", height: "100%" }),
+              // De perto, a perspectiva joga o carro para baixo: sobe um pouco para centralizar e livrar o aviso.
+              transform: `translateY(${close && wide ? (sharp ? -3.5 : -7) : 0}%) scale(${sharp ? 0.5 : 1})`,
+              transformOrigin: "0 0",
+              background: "transparent", "--poster-color": "transparent", "--progress-bar-color": "transparent",
+            },
           })
         : null}
 
@@ -150,7 +190,7 @@ export function CarModelViewer({
   return (
     <section aria-label={`${title}, veja por todos os lados`} className="mx-auto max-w-[110rem] lg:px-12">
       {path ? (
-        <ModelStage key={path} path={path} title={`${title}, ${view === "exterior" ? "vista externa" : "vista interna"}`} />
+        <ModelStage key={path} path={path} title={`${title}, ${view === "exterior" ? "vista externa" : "vista interna"}`} close={view === "exterior"} />
       ) : (
         <SpinViewer frames={frames.map(spinUrl)} title={title} className="mx-auto aspect-[4/3] max-h-[72svh] w-full bg-black lg:max-h-[60svh] lg:rounded-2xl" />
       )}

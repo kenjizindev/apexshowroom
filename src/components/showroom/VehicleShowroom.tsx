@@ -87,7 +87,7 @@ export function VehicleShowroom({ v }: { v: PublicVehicle }) {
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-[110rem] items-end gap-6 px-4 pb-5 pt-7 sm:gap-8 sm:px-6 sm:pt-8 lg:grid-cols-[1.5fr_1fr] lg:gap-16 lg:px-12 lg:pb-10 lg:pt-12">
+        <section className="mx-auto grid max-w-[110rem] items-end gap-6 px-4 pb-5 pt-7 sm:gap-8 sm:px-6 sm:pt-8 lg:grid-cols-[1.5fr_1fr] lg:gap-16 lg:px-12 lg:pb-2 lg:pt-9">
           <div className="min-w-0">
             {sold || reserved ? (
               <p className="mb-4 inline-flex h-8 items-center rounded-full border border-[var(--accent)] px-4 text-[0.875rem] text-[var(--accent)]">
