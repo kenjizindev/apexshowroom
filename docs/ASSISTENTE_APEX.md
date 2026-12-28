@@ -1,6 +1,6 @@
 # Assistente de ajuda do Apex
 
-A ajuda abre pelo item **Ajuda** no menu do painel (no celular, pelo ícone no topo). Ele responde em tom informal e só com base no guia fixo em `src/lib/apex-help.ts`, que vai inteiro em cada pergunta. **Mudou uma tela do painel? Atualize o guia também.** As instruções de tom e segurança ficam em `src/app/api/apex-help/route.ts`.
+A ajuda abre pelo botão redondo no canto direito do painel. No cadastro e na edição de veículo ele sobe para não cobrir a barra "Salvar". Ele responde em tom informal e só com base no guia fixo em `src/lib/apex-help.ts`, que vai inteiro em cada pergunta. **Mudou uma tela do painel? Atualize o guia também.** As instruções de tom e segurança ficam em `src/app/api/apex-help/route.ts`.
 
 A rota exige sessão, recebe a pergunta e até 6 mensagens anteriores da conversa, não acessa tabelas nem Storage da loja e não guarda nada. O histórico fica só no navegador, por até 24 horas.
 

@@ -6,7 +6,7 @@
  */
 export const APEX_HELP_GUIDE = `
 ## O que é o Apex
-Sistema para lojas de carros. Cada carro publicado ganha uma página própria, que o cliente abre encostando o celular na etiqueta NFC, lendo o QR Code ou por um link. A loja cuida de tudo pelo painel. Menu: Painel, Veículos, Etiquetas, Contatos, Equipe, Configurações e Ajuda. No celular, o menu abre pelo ícone no topo.
+Sistema para lojas de carros. Cada carro publicado ganha uma página própria, que o cliente abre encostando o celular na etiqueta NFC, lendo o QR Code ou por um link. A loja cuida de tudo pelo painel. Menu: Painel, Veículos, Etiquetas, Contatos, Equipe e Configurações. No celular, o menu abre pelo ícone no topo. Esta ajuda abre pelo botão redondo no canto direito da tela.
 
 ## Primeiros passos
 1. Configurações: preencher os dados da loja, principalmente o WhatsApp. 2. Veículos: cadastrar o carro. 3. Colocar as fotos. 4. Publicar. 5. Etiquetas: gerar a etiqueta, ligar ao carro e gravar no chip NFC ou imprimir o QR Code.

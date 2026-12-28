@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { CircleHelp, Menu, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Menu, X } from "lucide-react";
 import { signOutAction } from "@/app/(auth)/actions";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { formatInt } from "@/lib/format";
@@ -22,7 +22,7 @@ export interface PlanUsage {
   vehicleLimit: number;
 }
 
-function NavBody({ usage, account, onHelp }: { usage: PlanUsage; account: Account; onHelp: () => void }) {
+function NavBody({ usage, account }: { usage: PlanUsage; account: Account }) {
   const pathname = usePathname();
   const ratio = usage.vehicleLimit > 0 ? Math.min(usage.vehiclesUsed / usage.vehicleLimit, 1) : 0;
 
@@ -71,14 +71,6 @@ function NavBody({ usage, account, onHelp }: { usage: PlanUsage; account: Accoun
           </div>
         ))}
       </nav>
-      <button
-        type="button"
-        onClick={onHelp}
-        className="mt-0.5 flex h-11 items-center gap-2.5 rounded-lg px-2 text-left text-[#bbb] transition-colors duration-150 hover:text-white lg:h-8"
-      >
-        <CircleHelp size={16} strokeWidth={1.5} aria-hidden="true" />
-        Ajuda
-      </button>
 
       <div className="mt-auto px-2 pt-6">
         <div className="flex items-baseline justify-between text-small">
@@ -118,12 +110,6 @@ function NavBody({ usage, account, onHelp }: { usage: PlanUsage; account: Accoun
 
 export function AppShell({ usage, account, children }: { usage: PlanUsage; account: Account; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
-  const [help, setHelp] = useState(false);
-  const closeHelp = useCallback(() => setHelp(false), []);
-  const openHelp = () => {
-    setOpen(false);
-    setHelp(true);
-  };
   const pathname = usePathname();
 
   useEffect(() => setOpen(false), [pathname]);
@@ -142,19 +128,14 @@ export function AppShell({ usage, account, children }: { usage: PlanUsage; accou
   return (
     <div className="min-h-svh lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-svh border-r border-line lg:block">
-        <NavBody usage={usage} account={account} onHelp={openHelp} />
+        <NavBody usage={usage} account={account} />
       </aside>
 
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-ground px-4 lg:hidden">
         <Wordmark />
-        <div className="flex">
-          <button type="button" onClick={openHelp} aria-label="Abrir ajuda" className="grid size-11 place-items-center rounded-full text-ink hover:bg-raised">
-            <CircleHelp size={20} strokeWidth={1.5} />
-          </button>
-          <button type="button" onClick={() => setOpen(true)} aria-label="Abrir menu" className="grid size-11 place-items-center rounded-full text-ink hover:bg-raised">
-            <Menu size={20} strokeWidth={1.5} />
-          </button>
-        </div>
+        <button type="button" onClick={() => setOpen(true)} aria-label="Abrir menu" className="grid size-11 place-items-center rounded-full text-ink hover:bg-raised">
+          <Menu size={20} strokeWidth={1.5} />
+        </button>
       </header>
 
       {open ? (
@@ -170,13 +151,13 @@ export function AppShell({ usage, account, children }: { usage: PlanUsage; accou
             </button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <NavBody usage={usage} account={account} onHelp={openHelp} />
+            <NavBody usage={usage} account={account} />
           </div>
         </div>
       ) : null}
 
-      <main className="min-w-0 px-4 pb-12 pt-6 lg:px-7 lg:pb-12 lg:pt-8">{children}</main>
-      <ApexHelpChat open={help} onClose={closeHelp} />
+      <main className="min-w-0 px-4 pb-24 pt-6 lg:px-7 lg:pt-8">{children}</main>
+      <ApexHelpChat />
     </div>
   );
 }

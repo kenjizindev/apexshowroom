@@ -12,8 +12,9 @@ export default async function NovoVeiculoPage() {
   const { count } = await supabase.from("vehicles").select("id", { count: "exact", head: true });
   if ((count ?? 0) >= membership.org.vehicle_limit) redirect("/painel/veiculos");
 
+  // -mb-24 anula o respiro do fim da página: a barra "Salvar" fica sempre no rodapé, abaixo do botão de ajuda.
   return (
-    <div className="mx-auto max-w-[56rem]">
+    <div className="mx-auto max-w-[56rem] -mb-24">
       <h1 className="font-brand text-title font-semibold" style={{ fontStretch: "108%" }}>
         Cadastrar veículo
       </h1>

@@ -1,15 +1,25 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
-import { Bot, Send, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { Bot, MessageCircleQuestionMark, Send, X } from "lucide-react";
 
 type ChatMessage = { role: "user" | "assistant"; text: string };
 const HISTORY_KEY = "apex-help-history-v1";
 const HISTORY_TTL = 24 * 60 * 60 * 1000;
 const SUGGESTIONS = ["Como coloco um carro no ar?", "Vendi um carro, e agora?", "Como gravo a etiqueta NFC?", "Como chamo alguém pra equipe?"];
 
-/** Aberta pelo item "Ajuda" do menu (ou pelo topo, no celular): nenhum botão flutua sobre as telas. */
-export function ApexHelpChat({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Botão redondo no canto direito que abre o chat. Fica abaixo do menu do celular e das telas cheias. */
+export function ApexHelpChat() {
+  const [open, setOpen] = useState(false);
+  const launcher = useRef<HTMLButtonElement>(null);
+  // O cadastro e a edição de veículo têm a barra "Salvar" fixa embaixo: o botão sobe para não cobri-la.
+  const aboveSaveBar = /^\/painel\/veiculos\/.+/.test(usePathname());
+  const onClose = useCallback(() => {
+    setOpen(false);
+    // O botão só volta para a tela depois que o chat fecha.
+    window.setTimeout(() => launcher.current?.focus(), 0);
+  }, []);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -44,13 +54,9 @@ export function ApexHelpChat({ open, onClose }: { open: boolean; onClose: () => 
 
   useEffect(() => {
     if (!open) return;
-    const opener = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      if (opener?.isConnected) opener.focus();
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
   async function send(raw: string) {
@@ -80,8 +86,23 @@ export function ApexHelpChat({ open, onClose }: { open: boolean; onClose: () => 
     void send(input);
   }
 
+  if (!open) {
+    return (
+      <button
+        ref={launcher}
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Abrir ajuda"
+        title="Ajuda"
+        className={`fixed right-4 z-20 grid size-12 place-items-center rounded-full bg-white text-black transition duration-150 hover:bg-white/85 active:scale-95 lg:right-6 ${aboveSaveBar ? "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]" : "bottom-[calc(1rem+env(safe-area-inset-bottom))] lg:bottom-6"}`}
+      >
+        <MessageCircleQuestionMark size={22} strokeWidth={1.75} aria-hidden="true" />
+      </button>
+    );
+  }
+
   return <div className="fixed bottom-4 right-4 z-50">
-    {open ? <section role="dialog" aria-modal="false" aria-labelledby="apex-chat-title" className="flex h-[min(36rem,calc(100dvh-5rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-ground shadow-2xl">
+    <section role="dialog" aria-modal="false" aria-labelledby="apex-chat-title" className="flex h-[min(36rem,calc(100dvh-5rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-ground shadow-2xl">
       <header className="flex items-center justify-between border-b border-line px-4 py-3">
         <div className="flex items-center gap-3">
           <span className="grid size-9 place-items-center rounded-full bg-raised text-ink"><Bot size={18} /></span>
@@ -106,6 +127,6 @@ export function ApexHelpChat({ open, onClose }: { open: boolean; onClose: () => 
         <input ref={field} value={input} onChange={(event) => setInput(event.target.value)} maxLength={1200} placeholder="Escreve sua dúvida…" aria-label="Sua pergunta" className="h-11 min-w-0 flex-1 rounded-full border border-control bg-ground px-4 text-sm text-ink outline-none placeholder:text-faint focus:border-white/40" />
         <button type="submit" disabled={busy || !input.trim()} aria-label="Enviar pergunta" className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-black transition-opacity hover:opacity-80 disabled:opacity-40"><Send size={16} /></button>
       </form>
-    </section> : null}
+    </section>
   </div>;
 }
