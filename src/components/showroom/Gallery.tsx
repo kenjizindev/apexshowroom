@@ -40,7 +40,7 @@ export function Gallery({ images, title }: Props) {
 
   if (count === 0) {
     return (
-      <div className="mx-auto grid aspect-[16/9] max-w-[96rem] place-items-center rounded-2xl bg-[#0c0c0c] text-[#9d9d9a]">Este veículo ainda não tem fotos.</div>
+      <div className="mt-8 grid h-[50svh] place-items-center">Este veículo ainda não tem fotos.</div>
     );
   }
 
@@ -57,10 +57,10 @@ export function Gallery({ images, title }: Props) {
   };
 
   return (
-    <section aria-label={`Fotos de ${title}`} className="mx-auto max-w-[110rem] px-4 sm:px-6 lg:px-12">
+    <section aria-label={`Fotos de ${title}`} className="pt-6 lg:pt-8">
       <div
         {...swipe}
-        className="relative aspect-[4/3] max-h-[72svh] w-full overflow-hidden rounded-2xl bg-[#0c0c0c] sm:aspect-[16/10]"
+        className="relative aspect-[4/3] max-h-[78svh] w-full overflow-hidden sm:aspect-[16/10]"
       >
         <div className="parallax absolute inset-0">
           {visible.map((i) => (
@@ -95,7 +95,7 @@ export function Gallery({ images, title }: Props) {
       </div>
 
       {count > 1 ? (
-        <ul className="mt-3 hidden flex-wrap gap-2 sm:flex" aria-label="Miniaturas">
+        <ul className="mx-auto hidden max-w-[110rem] flex-wrap gap-2 px-6 py-6 sm:flex lg:px-12" aria-label="Miniaturas">
           {images.map((img, i) => (
             <li key={img.path}>
               <button
@@ -103,7 +103,7 @@ export function Gallery({ images, title }: Props) {
                 onClick={() => go(i)}
                 aria-label={`Ver foto ${i + 1}`}
                 aria-current={i === index ? "true" : undefined}
-                className={`block h-14 w-20 overflow-hidden rounded-lg bg-[#0c0c0c] transition-opacity duration-200 ${i === index ? "opacity-100 outline outline-2 outline-offset-2 outline-white" : "opacity-55 hover:opacity-90"}`}
+                className={`block h-16 w-24 overflow-hidden bg-black transition-opacity duration-200 ${i === index ? "opacity-100 outline outline-2 outline-offset-2 outline-white" : "opacity-55 hover:opacity-90"}`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={mediaUrl(img.path)} alt="" loading="lazy" decoding="async" className="size-full object-cover" />

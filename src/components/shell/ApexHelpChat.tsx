@@ -1,15 +1,15 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { Bot, MessageCircle, Send, X } from "lucide-react";
+import { Bot, Send, X } from "lucide-react";
 
 type ChatMessage = { role: "user" | "assistant"; text: string };
 const HISTORY_KEY = "apex-help-history-v1";
 const HISTORY_TTL = 24 * 60 * 60 * 1000;
 const SUGGESTIONS = ["Como cadastro um veículo?", "Como envio o modelo 3D?", "Como crio uma etiqueta NFC?"];
 
-export function ApexHelpChat() {
-  const [open, setOpen] = useState(false);
+/** Aberta pelo item "Ajuda" do menu (ou pelo topo, no celular): nenhum botão flutua sobre as telas. */
+export function ApexHelpChat({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -42,6 +42,17 @@ export function ApexHelpChat() {
     }
   }, [open, messages]);
 
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [open, onClose]);
+
   async function send(raw: string) {
     const message = raw.trim();
     if (!message || busy) return;
@@ -69,14 +80,14 @@ export function ApexHelpChat() {
     void send(input);
   }
 
-  return <div className="fixed bottom-20 right-4 z-50">
-    {open ? <section role="dialog" aria-modal="false" aria-labelledby="apex-chat-title" className="mb-3 flex h-[min(36rem,calc(100dvh-10rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-ground shadow-2xl">
+  return <div className="fixed bottom-4 right-4 z-50">
+    {open ? <section role="dialog" aria-modal="false" aria-labelledby="apex-chat-title" className="flex h-[min(36rem,calc(100dvh-5rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-ground shadow-2xl">
       <header className="flex items-center justify-between border-b border-line px-4 py-3">
         <div className="flex items-center gap-3">
           <span className="grid size-9 place-items-center rounded-full bg-raised text-ink"><Bot size={18} /></span>
           <div><h2 id="apex-chat-title" className="text-sm font-medium text-ink">Ajuda do Apex</h2><p className="text-xs text-faint">Dúvidas sobre o sistema</p></div>
         </div>
-        <button type="button" aria-label="Fechar ajuda" onClick={() => setOpen(false)} className="grid size-11 place-items-center rounded-full text-muted hover:bg-raised"><X size={18} /></button>
+        <button type="button" aria-label="Fechar ajuda" onClick={onClose} className="grid size-11 place-items-center rounded-full text-muted hover:bg-raised"><X size={18} /></button>
       </header>
       <div className="border-b border-line bg-raised/40 px-4 py-2 text-xs leading-5 text-faint">Respondo apenas sobre o Apex. O histórico fica neste navegador por até 24 horas. Não envie senhas, chaves ou dados privados de clientes.</div>
       <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
@@ -93,8 +104,5 @@ export function ApexHelpChat() {
         <button type="submit" disabled={busy || !input.trim()} aria-label="Enviar pergunta" className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-black transition-opacity hover:opacity-80 disabled:opacity-40"><Send size={16} /></button>
       </form>
     </section> : null}
-    <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label={open ? "Fechar ajuda do Apex" : "Abrir ajuda do Apex"} className="ml-auto flex h-12 min-w-12 items-center justify-center gap-2 rounded-full border border-white/15 bg-white px-3.5 sm:px-4 text-sm font-medium text-black shadow-lg transition-transform hover:scale-[1.02]">
-      {open ? <X size={17} /> : <MessageCircle size={17} />}<span className="max-sm:sr-only">{open ? "Fechar" : "Ajuda Apex"}</span>
-    </button>
   </div>;
 }

@@ -101,7 +101,7 @@ function ModelStage({ path, title, close }: { path: string; title: string; close
   };
 
   return (
-    <div className="stage relative h-[clamp(15rem,58svh,44rem)] lg:h-[clamp(24rem,66svh,52rem)] w-full overflow-hidden">
+    <div className="relative h-[clamp(15rem,52svh,40rem)] w-full overflow-hidden lg:h-[clamp(22rem,62svh,52rem)]">
       {defined
         ? createElement("model-viewer", {
             key: attempt,
@@ -124,7 +124,7 @@ function ModelStage({ path, title, close }: { path: string; title: string; close
             "tone-mapping": "aces",
             "environment-image": "neutral",
             "interaction-prompt": "none",
-            "camera-orbit": close && wide ? "25deg 76deg 68%" : "25deg 74deg 95%",
+            "camera-orbit": close && wide ? "25deg 76deg 60%" : "25deg 74deg 95%",
             "field-of-view": close && wide ? "24deg" : "30deg",
             loading: "eager",
             className: `transition-opacity duration-700 ${phase === "ready" ? "opacity-100" : "opacity-0"}`,
@@ -143,7 +143,7 @@ function ModelStage({ path, title, close }: { path: string; title: string; close
         aria-hidden={phase === "ready"}
         className={`absolute inset-0 transition-opacity duration-700 ${phase === "ready" ? "pointer-events-none opacity-0" : "opacity-100"}`}
       >
-        <div className="absolute inset-x-6 top-1/2 mx-auto -translate-y-1/2 max-w-[20rem] text-center text-[0.875rem] text-[#e6e6e3]">
+        <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 text-center text-[#efefed]">
           {phase === "error" ? (
             <div role="alert">
               <p>Não foi possível abrir o modelo 3D.</p>
@@ -153,17 +153,17 @@ function ModelStage({ path, title, close }: { path: string; title: string; close
             </div>
           ) : (
             <>
-              <p className="num">Preparando o carro em 3D{percent > 0 ? `, ${percent}%` : ""}</p>
-              <div className="mt-3 h-0.5 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-label="Carregando modelo 3D" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-                <div className="h-full bg-[var(--accent)] transition-[width] duration-300" style={{ width: `${percent}%` }} />
-              </div>
+              <p className="num font-brand text-[clamp(6rem,4rem+9vw,12rem)] font-medium leading-[.85] tracking-[-0.05em]" style={{ fontStretch: "118%" }} role="progressbar" aria-label="Carregando modelo 3D" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+                {percent}%
+              </p>
+              <p className="mt-5 text-[1.0625rem]">Preparando o carro em 3D</p>
             </>
           )}
         </div>
       </div>
 
       <p
-        className={`pointer-events-none absolute bottom-4 left-1/2 inline-flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-black/60 px-4 py-2 text-[0.875rem] text-white transition-opacity duration-500 ${phase === "ready" && !touched ? "opacity-100" : "opacity-0"}`}
+        className={`pointer-events-none absolute bottom-4 left-1/2 inline-flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-black px-4 py-2 text-[0.875rem] text-white transition-opacity duration-500 ${phase === "ready" && !touched ? "opacity-100" : "opacity-0"}`}
       >
         <Rotate3d size={16} strokeWidth={1.5} aria-hidden="true" />
         Arraste para girar
@@ -189,22 +189,22 @@ export function CarModelViewer({
   if (!hasSpin && !path) return null;
 
   return (
-    <section aria-label={`${title}, veja por todos os lados`} className="mx-auto max-w-[110rem] lg:px-12">
+    <section aria-label={`${title}, veja por todos os lados`} className="pb-6">
       {path ? (
         <ModelStage key={path} path={path} title={`${title}, ${view === "exterior" ? "vista externa" : "vista interna"}`} close={view === "exterior"} />
       ) : (
-        <SpinViewer frames={frames.map(spinUrl)} title={title} className="mx-auto aspect-[4/3] max-h-[72svh] w-full bg-black lg:max-h-[60svh] lg:rounded-2xl" />
+        <SpinViewer frames={frames.map(spinUrl)} title={title} className="mt-6 aspect-[4/3] max-h-[72svh] w-full lg:max-h-[64svh]" />
       )}
       {views.length > 1 ? (
         <div className="mt-4 flex justify-center">
-          <div role="group" aria-label="Vista do carro" className="inline-flex rounded-full bg-[#161616] p-1">
+          <div role="group" aria-label="Vista do carro" className="inline-flex rounded-full bg-black p-1">
             {views.map((k) => (
               <button
                 key={k}
                 type="button"
                 aria-pressed={view === k}
                 onClick={() => setView(k)}
-                className={`h-11 rounded-full px-4 text-[0.9375rem] transition-colors duration-150 ${view === k ? "bg-[#2a2a2a] text-white" : "text-[#9d9d9a] hover:text-white"}`}
+                className={`h-11 rounded-full px-4 text-[0.9375rem] transition-colors duration-150 ${view === k ? "bg-white text-black" : "text-white"}`}
               >
                 {VIEW_LABEL[k]}
               </button>

@@ -23,6 +23,7 @@ export interface ActivityItem {
   id: string;
   kind: "view" | "whatsapp" | "lead";
   text: string;
+  vehicle: string | null;
   at: string;
 }
 
@@ -97,7 +98,8 @@ export async function getDashboardData(
       return {
         id: `${r.kind}-${i}`,
         kind: r.kind === "whatsapp" ? "whatsapp" : r.kind,
-        text: r.title ? `${RECENT_LABEL[r.kind]}: ${r.title}` : RECENT_LABEL[r.kind],
+        text: RECENT_LABEL[r.kind],
+        vehicle: r.title,
         at: `${formatDayMonth(at)} ${formatTime(at)}`,
       };
     }),

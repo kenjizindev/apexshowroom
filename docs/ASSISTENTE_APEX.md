@@ -1,6 +1,6 @@
 # Assistente de ajuda do Apex
 
-O botão **Ajuda Apex** aparece no painel. Ele responde somente perguntas cobertas pela base estática em `src/lib/apex-help.ts`. A rota requer sessão autenticada, usa no máximo três trechos de ajuda selecionados por palavras da pergunta, não acessa tabelas/Storage da loja e não guarda o histórico. O navegador mantém as mensagens apenas na tela atual.
+A ajuda abre pelo item **Ajuda** no menu do painel (no celular, pelo ícone no topo). Ele responde somente perguntas cobertas pela base estática em `src/lib/apex-help.ts`. A rota requer sessão autenticada, usa no máximo três trechos de ajuda selecionados por palavras da pergunta, não acessa tabelas/Storage da loja e não guarda o histórico. O navegador mantém as mensagens apenas na tela atual.
 
 ## Provedor e cota
 

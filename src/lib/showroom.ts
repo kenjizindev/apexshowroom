@@ -61,7 +61,7 @@ export function specRows(v: PublicVehicle): { label: string; value: string }[] {
   const rows: { label: string; value: string | null }[] = [
     { label: "Ano", value: v.manufacture_year && v.manufacture_year !== v.model_year ? `${v.manufacture_year}/${v.model_year}` : String(v.model_year) },
     { label: "Quilometragem", value: present(v.mileage_km) ? formatKm(v.mileage_km) : null },
-    { label: "Cor", value: v.color },
+    { label: "Cor", value: v.color ? v.color.charAt(0).toUpperCase() + v.color.slice(1) : null },
     { label: "Combustível", value: v.fuel },
     { label: "Câmbio", value: v.transmission },
     { label: "Categoria", value: v.category },
@@ -74,19 +74,6 @@ export function specRows(v: PublicVehicle): { label: string; value: string }[] {
     { label: "Cilindrada", value: present(v.displacement_cc) ? `${new Intl.NumberFormat("pt-BR").format(v.displacement_cc)} cc` : null },
   ];
   return rows.filter((r): r is { label: string; value: string } => present(r.value));
-}
-
-/** Até 4 números grandes no topo, escolhidos entre o que existe. */
-export function keyStats(v: PublicVehicle): { label: string; value: string }[] {
-  const all = [
-    { label: "Ano", value: String(v.model_year) },
-    present(v.mileage_km) ? { label: "Quilometragem", value: formatKm(v.mileage_km) } : null,
-    present(v.power_hp) ? { label: "Potência", value: `${v.power_hp} cv` } : null,
-    present(v.acceleration_0_100) ? { label: "0 a 100 km/h", value: `${numToBr(v.acceleration_0_100)} s` } : null,
-    present(v.torque_kgfm) ? { label: "Torque", value: `${numToBr(v.torque_kgfm)} kgfm` } : null,
-    present(v.displacement_cc) ? { label: "Cilindrada", value: `${new Intl.NumberFormat("pt-BR").format(v.displacement_cc)} cc` } : null,
-  ];
-  return all.filter((x): x is { label: string; value: string } => x !== null).slice(0, 4);
 }
 
 /** Link do WhatsApp com a mensagem pronta (sem preço, que pode estar oculto). */

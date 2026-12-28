@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Panel } from "@/components/ui/Panel";
+import { formatInt } from "@/lib/format";
 import { TimeSeries } from "./TimeSeries";
 
 export interface DayRow {
@@ -23,7 +24,7 @@ export function ActivityChart({ rows, period }: { rows: DayRow[]; period: number
 
   return (
     <Panel title="Atividade" meta={`Últimos ${period} dias`}>
-      <div role="tablist" aria-label="Medida do gráfico" className="mb-3 inline-flex rounded-full bg-ground p-0.5">
+      <div role="tablist" aria-label="Medida do gráfico" className="mb-4 inline-flex self-start rounded-full bg-ground p-0.5">
         {METRICS.map((m) => (
           <button
             key={m.id}
@@ -39,6 +40,10 @@ export function ActivityChart({ rows, period }: { rows: DayRow[]; period: number
           </button>
         ))}
       </div>
+      <p className="num mb-3 text-[2rem] font-semibold leading-none text-ink">
+        {formatInt(total)}
+        <span className="ml-2 text-[0.875rem] font-normal text-muted">{metric === "views" ? (total === 1 ? "página aberta" : "páginas abertas") : total === 1 ? "pedido de contato" : "pedidos de contato"}</span>
+      </p>
       {total === 0 ? (
         <p className="mb-2 text-muted">
           {current.empty} nos últimos {period} dias. As aberturas das etiquetas aparecem aqui.

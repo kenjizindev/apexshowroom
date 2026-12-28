@@ -55,14 +55,14 @@ export function TimeSeries({ points, label }: { points: ChartPoint[]; label: str
   const total = points.reduce((s, p) => s + p.value, 0);
 
   return (
-    <div ref={ref} className="relative min-h-[11rem] w-full min-w-0 flex-1">
+    <div ref={ref} className="relative min-h-[11rem] w-full min-w-0 flex-1 overflow-hidden">
       <svg
         width={w}
         height={H}
         viewBox={`0 0 ${w} ${H}`}
         role="img"
         aria-label={`${label}: ${total === 0 ? "nenhum registro no período" : `${formatInt(total)} no período`}`}
-        className="absolute inset-0 block"
+        className="absolute inset-0 block max-w-full"
       >
         {ticks.slice(1).map((t) => (
           <line key={t} x1={x0} x2={x1} y1={Y(t)} y2={Y(t)} stroke="#2b2b2b" strokeWidth={1} />

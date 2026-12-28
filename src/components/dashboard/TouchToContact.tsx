@@ -27,7 +27,7 @@ export function TouchToContact({ views, whatsappClicks, contacts, origins, perio
     <Panel title="Do toque ao contato" meta={`${period} dias`}>
       <ul>
         {rows.map((r) => (
-          <li key={r.label} className="py-4">
+          <li key={r.label} className="py-3 first:pt-0">
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-muted">{r.label}</span>
               <span className="num text-ink">{formatInt(r.value)}</span>

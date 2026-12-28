@@ -36,9 +36,9 @@ export default async function EtiquetaPage({ params, searchParams }: { params: P
 
   const s = r.store;
   const wa = s.whatsapp ? buildWhatsAppUrl(s.whatsapp, `Olá! Li uma etiqueta na ${s.name} e gostaria de conhecer os veículos disponíveis.`) : null;
-  const link = "inline-flex items-center gap-3 text-[#9d9d9a] transition-colors duration-150 hover:text-white";
+  const link = "inline-flex min-h-11 items-center gap-3 underline-offset-4 hover:underline";
   return (
-    <div className="flex min-h-svh flex-col bg-black text-[#e6e6e3]">
+    <div className="flex min-h-svh flex-col bg-[var(--stage)] text-[#efefed]">
       <header className="flex items-center gap-3 px-6 py-6 lg:px-12">
         {s.logo_path ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -48,11 +48,11 @@ export default async function EtiquetaPage({ params, searchParams }: { params: P
           {s.name}
         </span>
       </header>
-      <main className="mx-auto flex w-full max-w-[44rem] flex-1 flex-col justify-center px-6 pb-24">
-        <h1 className="font-brand text-[clamp(2rem,1.2rem+3vw,3.25rem)] font-light leading-[1.1] tracking-[-0.015em] text-[#efefed]" style={{ fontStretch: "118%" }}>
+      <main className="flex w-full flex-1 flex-col justify-end px-6 pb-16 lg:px-12">
+        <h1 className="showroom-h2 max-w-[64rem]">
           Este veículo não está em exposição agora
         </h1>
-        <p className="mt-4 text-[1.25rem] leading-[1.5] text-[#9d9d9a]">Fale com a {s.name} para conhecer os veículos disponíveis.</p>
+        <p className="mt-6 max-w-[40rem] text-[1.25rem] leading-[1.5]">Fale com a {s.name} para conhecer os veículos disponíveis.</p>
         <div className="mt-8 flex flex-col items-start gap-5">
           {wa ? (
             <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 text-[0.9375rem] font-medium text-black transition-colors duration-150 hover:bg-white/85">
@@ -63,7 +63,7 @@ export default async function EtiquetaPage({ params, searchParams }: { params: P
           <ul className="flex flex-col gap-3 text-[1.0625rem]">
             {s.address ? (
               <li className="flex items-start gap-3">
-                <MapPin size={18} strokeWidth={1.5} className="mt-1 shrink-0 text-[#9d9d9a]" aria-hidden="true" />
+                <MapPin size={18} strokeWidth={1.5} className="mt-1 shrink-0" aria-hidden="true" />
                 {s.address}
               </li>
             ) : null}

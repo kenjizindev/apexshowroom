@@ -103,10 +103,10 @@ export default async function VeiculosPage({ searchParams }: { searchParams: Pro
         </div>
       ) : (
         <div className="rounded-2xl bg-surface px-5 py-2">
-          <div className="hidden grid-cols-[4.5rem_minmax(0,1fr)_9rem_9rem_8rem] gap-x-4 py-3 text-small text-faint sm:grid">
+          <div className="hidden grid-cols-[7rem_minmax(0,1fr)_8rem_8rem_7rem] gap-x-6 py-3 text-small text-faint sm:grid">
             <span aria-hidden="true" />
             <span>Veículo</span>
-            <span>Preço</span>
+            <span className="text-right">Preço</span>
             <span>Situação</span>
             <span>Página</span>
           </div>
@@ -118,23 +118,25 @@ export default async function VeiculosPage({ searchParams }: { searchParams: Pro
                 <li key={v.id} className={i > 0 ? "border-t border-rule" : ""}>
                   <Link
                     href={`/painel/veiculos/${v.id}`}
-                    className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-1 py-3 sm:grid-cols-[4.5rem_minmax(0,1fr)_9rem_9rem_8rem]"
+                    className="-mx-2 grid grid-cols-[7rem_minmax(0,1fr)] items-center rounded-xl px-2 transition-colors duration-150 hover:bg-raised/50 gap-x-4 gap-y-1 py-3 sm:gap-x-6 sm:grid-cols-[7rem_minmax(0,1fr)_8rem_8rem_7rem]"
                   >
                     <div className="row-span-2 aspect-[4/3] overflow-hidden rounded-lg bg-raised sm:row-span-1">
                       {cover ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={mediaUrl(cover.storage_path)} alt="" loading="lazy" className="size-full object-cover" />
-                      ) : null}
+                      ) : (
+                        <span className="grid size-full place-items-center text-small text-muted">Sem foto</span>
+                      )}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-ink max-sm:line-clamp-2 sm:truncate">{vehicleTitle(v)}</p>
+                      <p className="text-[1rem] font-medium leading-snug text-ink max-sm:line-clamp-2 sm:truncate">{vehicleTitle(v)}</p>
                       <p className="truncate text-small text-faint">
                         {v.model_year}
                         {v.mileage_km !== null ? `, ${formatKm(v.mileage_km)}` : ""}
                       </p>
                     </div>
                     <div className="col-start-2 flex flex-wrap items-center gap-x-4 gap-y-1 sm:contents">
-                      <span className="num text-ink">{v.price !== null ? formatPrice(v.price) : <span className="text-faint">Sem preço</span>}</span>
+                      <span className="num text-ink sm:text-right">{v.price !== null ? formatPrice(v.price) : <span className="text-faint">Sem preço</span>}</span>
                       <StatusPill status={v.status} />
                       <PublishedPill published={v.is_published} />
                     </div>

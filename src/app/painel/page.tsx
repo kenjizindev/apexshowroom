@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { ActivityChart } from "@/components/dashboard/ActivityChart";
-import { KpiStrip } from "@/components/dashboard/KpiStrip";
+import { ShowroomFloor, type FloorCar } from "@/components/dashboard/ShowroomFloor";
 import { SegmentedLinks } from "@/components/dashboard/SegmentedLinks";
 import { TouchToContact } from "@/components/dashboard/TouchToContact";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyLine, Panel } from "@/components/ui/Panel";
 import { PERIODS, getDashboardData, type Period } from "@/lib/dashboard";
 import { requireStoreContext } from "@/lib/auth/context";
-import { formatDayMonth, formatTime } from "@/lib/format";
+import { formatDayMonth, formatInt, formatTime } from "@/lib/format";
+import type { ImageRow } from "@/lib/vehicles";
 
 export const metadata: Metadata = { title: "Painel" };
 
@@ -29,9 +30,32 @@ export default async function PainelPage({ searchParams }: { searchParams: Promi
   }));
 
   const hasVehicles = data.vehicles.total > 0;
-  const subtitle = hasVehicles
-    ? `${data.vehicles.available} ${data.vehicles.available === 1 ? "veículo disponível" : "veículos disponíveis"} para o cliente tocar.`
-    : "Nenhum veículo publicado ainda. Quando houver, as aberturas das etiquetas aparecem aqui.";
+  const top = data.topVehicles[0];
+  const subtitle = !hasVehicles
+    ? "Nenhum veículo publicado ainda. Quando houver, as aberturas das etiquetas aparecem aqui."
+    : top && top.views > 0
+      ? `${top.title} foi o mais aberto: ${formatInt(top.views)} de ${formatInt(data.views)} páginas em ${period} dias.`
+      : `Nenhuma página aberta nos últimos ${period} dias.`;
+  const count = (n: number, one: string, many: string) => `${formatInt(n)} ${n === 1 ? one : many}`;
+  const stock = [
+    count(data.vehicles.available, "disponível", "disponíveis"),
+    count(data.vehicles.reserved, "reservado", "reservados"),
+    count(data.vehicles.sold, "vendido", "vendidos"),
+  ].join(", ");
+
+  // As capas dos carros mais abertos (o resumo do banco traz só o nome e o total).
+  const slugs = data.topVehicles.slice(0, 3).map((v) => v.slug);
+  const { data: found } = slugs.length
+    ? await supabase.from("vehicles").select("id, slug, vehicle_images(storage_path, is_cover, position)").in("slug", slugs)
+    : { data: [] };
+  const bySlug = new Map(
+    ((found ?? []) as unknown as { id: string; slug: string; vehicle_images: Pick<ImageRow, "storage_path" | "is_cover" | "position">[] }[]).map((v) => [v.slug, v]),
+  );
+  const cars: FloorCar[] = data.topVehicles.slice(0, 3).map((v) => {
+    const row = bySlug.get(v.slug);
+    const cover = [...(row?.vehicle_images ?? [])].sort((a, b) => Number(b.is_cover) - Number(a.is_cover) || a.position - b.position)[0];
+    return { id: row?.id ?? null, slug: v.slug, title: v.title, views: v.views, cover: cover?.storage_path ?? null };
+  });
 
   return (
     <div className="mx-auto max-w-[88rem]">
@@ -55,20 +79,11 @@ export default async function PainelPage({ searchParams }: { searchParams: Promi
         <span className="text-small text-faint">Atualizado às {formatTime(new Date(data.generatedAt))}</span>
       </div>
 
-      {/* Grade: principal (1fr) + lateral de 22,5rem (360px) com vão de 24px. A 1440px o canvas tem
-          1152px, então a coluna principal fecha em 1152 - 360 - 24 = 768px. */}
-      <div className="grid gap-6 min-[1180px]:grid-cols-[minmax(0,1fr)_22.5rem]">
+      {/* Grade: principal (1fr) + lateral de 20rem com vão de 16px, o mesmo vão em todos os cartões. */}
+      <div className="grid gap-4 min-[1180px]:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
-          <KpiStrip
-            items={[
-              { label: "Veículos", value: data.vehicles.total, caption: `de ${data.plan.vehicleLimit} no plano` },
-              { label: "Disponíveis", value: data.vehicles.available, caption: `${data.vehicles.reserved} reservados` },
-              { label: "Vendidos", value: data.vehicles.sold, caption: "desde o início" },
-              { label: "Visualizações", value: data.views, caption: `em ${period} dias` },
-              { label: "Contatos", value: data.contacts, caption: `em ${period} dias` },
-            ]}
-          />
-          <div className="grid flex-1 gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+          <ShowroomFloor cars={cars} total={data.views} stock={stock} hasVehicles={hasVehicles} />
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
             <ActivityChart rows={rows} period={period} />
             <TouchToContact
               views={data.views}
@@ -80,36 +95,23 @@ export default async function PainelPage({ searchParams }: { searchParams: Promi
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4">
-          <Panel title="Veículos mais acessados" outside meta={`${period} dias`}>
-            {data.topVehicles.length === 0 ? (
-              <EmptyLine>Nenhum veículo publicado ainda.</EmptyLine>
-            ) : (
-              <ol>
-                {data.topVehicles.map((v) => (
-                  <li key={v.slug} className="flex min-h-[2.8125rem] items-center justify-between border-t border-rule first:border-0">
-                    <span>{v.title}</span>
-                    <span className="num text-muted">{v.views}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </Panel>
-          <Panel title="Atividade recente" outside>
-            {data.recent.length === 0 ? (
-              <EmptyLine>Aberturas de etiqueta e pedidos de contato aparecem aqui.</EmptyLine>
-            ) : (
-              <ul>
-                {data.recent.map((a) => (
-                  <li key={a.id} className="flex min-h-[2.8125rem] items-center justify-between gap-3 border-t border-rule first:border-0">
-                    <span>{a.text}</span>
-                    <span className="num shrink-0 text-small text-faint">{a.at}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        </div>
+        <Panel title="Atividade recente" outside>
+          {data.recent.length === 0 ? (
+            <EmptyLine>Aberturas de etiqueta e pedidos de contato aparecem aqui.</EmptyLine>
+          ) : (
+            <ul className="-my-1">
+              {data.recent.map((a) => (
+                <li key={a.id} className="flex items-baseline justify-between gap-3 border-t border-rule py-3 first:border-0">
+                  <span className="min-w-0">
+                    <span className={`block ${a.kind === "lead" ? "font-medium text-ink" : "text-ink"}`}>{a.text}</span>
+                    {a.vehicle ? <span className="block truncate text-small text-faint">{a.vehicle}</span> : null}
+                  </span>
+                  <span className="num shrink-0 text-small text-faint">{a.at}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
       </div>
     </div>
   );

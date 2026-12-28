@@ -23,8 +23,8 @@
   --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-brand: "Archivo Variable", "Inter Variable", system-ui, sans-serif;
 
-  --text-title: 1.25rem;
-  --text-title--line-height: 1.3;
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.15;
   --text-section: 1rem;
   --text-section--line-height: 1.375rem;
   --text-kpi: 1.5rem;
@@ -49,6 +49,7 @@
   --primary-ink: #000000;
   --positive: #3fc07a;
   --negative: #e5566f;
+  --stage: #2b2c2f;
 }
 
 @layer base {
@@ -82,8 +83,18 @@
 @keyframes busy { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 .busy-bar { animation: busy 1.4s ease-in-out infinite; }
 
-/* Palco do carro em 3D: luz de estúdio atrás do veículo, para carros escuros não sumirem no fundo preto. */
-.stage { background: radial-gradient(ellipse 50% 50% at 50% 50%, #3b3c40 0%, #1d1e20 45%, #000 100%); }
+/* Showroom: o chão de estúdio é um cinza chapado, claro o bastante para carros pretos não sumirem. */
+.showroom-name, .showroom-store, .showroom-h2, .showroom-figure { font-family: var(--font-brand); font-stretch: 118%; font-weight: 500; }
+/* O nome do carro atravessa a tela. No celular, marca e modelo ficam em duas linhas. */
+.showroom-name { font-size: clamp(1.5rem, calc((100vw - 2rem) / (var(--word) * 0.68)), 7rem); line-height: 0.92; letter-spacing: -0.045em; margin-left: -0.05em; }
+.showroom-store { font-size: clamp(2.25rem, calc((min(100vw, 110rem) - 2rem) / (var(--store) * 0.68)), 11rem); line-height: 0.95; letter-spacing: -0.045em; margin-left: -0.05em; }
+.showroom-h2 { font-size: clamp(2.125rem, 1.4rem + 3vw, 4rem); line-height: 1; letter-spacing: -0.035em; }
+/* Cabe "100 km/h" na largura do quadro. */
+.showroom-figure { font-size: min(8.5rem, calc((100cqw - 3rem) / 3.3)); line-height: 0.86; letter-spacing: -0.045em; white-space: nowrap; margin-left: -0.04em; }
+@media (min-width: 1024px) {
+  .showroom-name { font-size: clamp(3.5rem, calc((min(100vw, 110rem) - 6rem) / (var(--name) * 0.64)), min(10.5rem, 19svh)); }
+  .showroom-store { font-size: clamp(3.5rem, calc((min(100vw, 110rem) - 6rem) / (var(--store) * 0.64)), 14rem); }
+}
 
 /* Entrada dos títulos das páginas públicas do showroom. */
 @keyframes rise { from { transform: translateY(110%); } to { transform: translateY(0); } }

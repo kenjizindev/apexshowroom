@@ -48,3 +48,6 @@ export const contrast = (a: string, b: string) => {
 
 /** Uma cor livre só é aceita se tiver pelo menos 3:1 sobre o fundo escuro da página. */
 export const readableOnGround = (hex: string) => contrast(hex, GROUND) >= 3;
+
+/** Preto ou branco: o que ler melhor sobre a cor de destaque. */
+export const inkOn = (hex: string) => (contrast(hex, "#000000") >= contrast(hex, "#ffffff") ? "#000000" : "#ffffff");

@@ -17,7 +17,7 @@ import { PAINTS } from "@/lib/color";
 import { UUID_RE } from "@/lib/media";
 import { tagName, type TagRow } from "@/lib/tags";
 import {
-  STATUS_LABEL, VEHICLE_COLUMNS, vehicleTitle, vehicleToForm, type ImageRow, type VehicleRow, type VehicleStatus,
+  STATUS_LABEL, VEHICLE_COLUMNS, vehicleTitle, vehicleToForm, mediaUrl, type ImageRow, type VehicleRow, type VehicleStatus,
 } from "@/lib/vehicles";
 
 export const metadata: Metadata = { title: "Veículo" };
@@ -56,6 +56,7 @@ export default async function VeiculoPage({
   const pickable = allTags.filter((t) => t.vehicle_id !== v.id).map((t) => ({ ...t, inUseByOther: t.vehicle_id !== null }));
   const title = vehicleTitle(v);
   const isAdmin = membership.role === "admin";
+  const cover = images.find((i) => i.is_cover) ?? images[0];
   const flash = sp.erro
     ? { error: true, text: sp.erro }
     : sp.novo
@@ -86,7 +87,12 @@ export default async function VeiculoPage({
 
   return (
     <div className="mx-auto max-w-[88rem]">
-      <div className="mb-5">
+      <div className="mb-6 flex items-center gap-5">
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={mediaUrl(cover.storage_path)} alt="" className="aspect-[4/3] w-24 shrink-0 rounded-xl object-cover sm:w-36" />
+        ) : null}
+        <div className="min-w-0">
         <h1 className="font-brand text-title font-semibold" style={{ fontStretch: "108%" }}>
           {title}
         </h1>
@@ -94,6 +100,7 @@ export default async function VeiculoPage({
           <span>{v.model_year}</span>
           <PublishedPill published={v.is_published} />
         </p>
+        </div>
       </div>
 
       {flash ? (
