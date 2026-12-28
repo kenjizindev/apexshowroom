@@ -12,7 +12,7 @@ export const APEX_HELP_DOCUMENTS = [
   },
   {
     title: "Fotos e página do veículo",
-    text: "A página pública é /v/ seguido pelo endereço do veículo. Fotos são enviadas pela edição do veículo. Uma foto de capa aparece primeiro; a galeria aceita até 20 fotos por veículo. Se o veículo tiver giro 360° ou modelo 3D, a página do cliente mostra só o giro ou o 3D, sem as fotos; ao remover o giro e o 3D, as fotos voltam. Preço, ficha técnica e links de contato dependem das informações salvas e das opções de exibição escolhidas.",
+    text: "A página pública é /v/ seguido pelo endereço do veículo. Fotos são enviadas pela edição do veículo. Uma foto de capa aparece primeiro; a galeria aceita até 20 fotos por veículo. Se o veículo tiver giro 360° ou modelo 3D, a página do cliente mostra só um deles, sem as fotos. Se tiver os dois, aparece só o giro 360°; ao remover o giro, o 3D volta, e sem nenhum dos dois voltam as fotos. Preço, ficha técnica e links de contato dependem das informações salvas e das opções de exibição escolhidas.",
     keywords: ["foto", "galeria", "capa", "página", "público", "endereço", "preço", "informações"],
   },
   {

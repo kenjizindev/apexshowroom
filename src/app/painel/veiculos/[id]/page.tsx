@@ -130,7 +130,7 @@ export default async function VeiculoPage({
             ) : null}
             <PhotoManager vehicleId={v.id} images={images} />
           </Panel>
-          <Panel id="giro-360" title="Giro 360°" meta="O que o cliente vê primeiro">
+          <Panel id="giro-360" title="Giro 360°" meta="Aparece no lugar do 3D e das fotos">
             <SpinPhotoManager vehicleId={v.id} title={title} frames={frames} oldFrames={allFrames.length - frames.length} />
           </Panel>
           <Panel id="modelo-3d" title="Modelo 3D" meta="Opcional, para quem já tem o arquivo">

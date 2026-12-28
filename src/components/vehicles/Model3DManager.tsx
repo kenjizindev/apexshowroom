@@ -90,7 +90,7 @@ export function Model3DManager({ vehicleId, models }: { vehicleId: string; model
 
   return (
     <div>
-      <p className="text-muted">Arquivos .glb de até 30 MB. Prefira menos de 10 MB, para abrir rápido no celular. Se houver giro 360°, o cliente vê o giro primeiro e escolhe o 3D se quiser.</p>
+      <p className="text-muted">Arquivos .glb de até 30 MB. Prefira menos de 10 MB, para abrir rápido no celular. Se o carro tiver giro 360°, o cliente vê só o giro, e o 3D não aparece.</p>
       <ul className="mt-2">
         {(["exterior", "interior"] as const).map((kind) => (
           <li key={kind} className="flex flex-wrap items-center justify-between gap-3 border-b border-rule py-3 last:border-0">

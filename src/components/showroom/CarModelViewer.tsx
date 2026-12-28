@@ -6,8 +6,8 @@ import { SUPABASE_URL } from "@/lib/env";
 import { spinUrl } from "@/lib/spin";
 import { SpinViewer } from "./SpinViewer";
 
-type View = "spin" | "exterior" | "interior";
-const VIEW_LABEL: Record<View, string> = { spin: "Giro 360°", exterior: "Modelo 3D", interior: "Interior" };
+type View = "exterior" | "interior";
+const VIEW_LABEL: Record<View, string> = { exterior: "Exterior", interior: "Interior" };
 type Phase = "loading" | "ready" | "error";
 
 const modelUrl = (path: string) => `${SUPABASE_URL}/storage/v1/object/public/vehicle-models/${path}`;
@@ -172,7 +172,7 @@ function ModelStage({ path, title, close }: { path: string; title: string; close
   );
 }
 
-/** Uma vista por vez: o giro com fotos reais vem primeiro (mais leve e fiel); o 3D só é baixado se for a vista aberta. */
+/** Um ou outro: com giro 360° a página mostra só o giro, e o 3D nem é baixado. No 3D, a cabine só é baixada se o cliente pedir. */
 export function CarModelViewer({
   title,
   frames,
@@ -182,10 +182,11 @@ export function CarModelViewer({
   frames: string[];
   models: { exterior: string | null; interior: string | null };
 }) {
-  const views = (["spin", "exterior", "interior"] as const).filter((k) => (k === "spin" ? frames.length > 1 : models[k]));
+  const hasSpin = frames.length > 1;
+  const views = hasSpin ? [] : (["exterior", "interior"] as const).filter((k) => models[k]);
   const [view, setView] = useState<View>(views[0] ?? "exterior");
-  const path = view === "spin" ? null : models[view];
-  if (views.length === 0) return null;
+  const path = hasSpin ? null : models[view];
+  if (!hasSpin && !path) return null;
 
   return (
     <section aria-label={`${title}, veja por todos os lados`} className="mx-auto max-w-[110rem] lg:px-12">

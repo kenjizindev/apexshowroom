@@ -67,7 +67,7 @@ export function SpinPhotoManager({ vehicleId, title, frames, oldFrames }: { vehi
     setOpen(false);
     setPicked(null);
     if (saved) {
-      setMessage({ error: false, text: "Giro salvo. Ele já é a primeira coisa que o cliente vê na página do carro." });
+      setMessage({ error: false, text: "Giro salvo. Ele já aparece na página do carro, no lugar das fotos e do 3D." });
       router.refresh();
     }
   };
