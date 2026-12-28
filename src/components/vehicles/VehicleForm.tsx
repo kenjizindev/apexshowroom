@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { useActionState } from "react";
 import { CheckField, Field, FormMessage, SubmitButton, TextAreaField } from "@/components/auth/form-parts";
 import { FoldPanel } from "@/components/ui/FoldPanel";
-import { Panel } from "@/components/ui/Panel";
 import { idle, type ActionState } from "@/lib/action-state";
 import {
   BRAND_SUGGESTIONS, CATEGORY_SUGGESTIONS, DRIVETRAIN_SUGGESTIONS, FUEL_SUGGESTIONS, HIDEABLE_FIELDS, TRANSMISSION_SUGGESTIONS, formatKm,
@@ -137,6 +136,7 @@ function Datalist({ id, items }: { id: string; items: string[] }) {
 }
 
 const IDENTITY_FIELDS = ["brand", "model", "version", "color", "modelYear", "manufactureYear", "mileageKm", "fuel", "transmission", "category", "price"];
+const PRESENTATION_FIELDS = ["description", "highlights", "internalNotes"];
 const SPEC_FIELDS = ["engine", "drivetrain", "powerHp", "torqueKgfm", "acceleration", "cylinders", "displacementCc", "otherDetails"];
 
 export function VehicleForm({
@@ -144,14 +144,14 @@ export function VehicleForm({
   initial,
   submitLabel,
   cancelHref,
-  foldFilled = false,
+  folded = false,
 }: {
   action: Action;
   initial: Record<string, string>;
   submitLabel: string;
   cancelHref: string;
-  /** Na edição, Identificação e Ficha técnica já preenchidas começam recolhidas. */
-  foldFilled?: boolean;
+  /** Na edição, as seções começam recolhidas e mostram um resumo. */
+  folded?: boolean;
 }) {
   const [state, formAction] = useActionState(action, idle);
   const v = state.values ?? initial;
@@ -162,7 +162,9 @@ export function VehicleForm({
 
   const identity = [`${v.brand ?? ""} ${v.model ?? ""}`.trim(), v.version, v.modelYear, /^\d+$/.test(v.mileageKm ?? "") ? formatKm(Number(v.mileageKm)) : null, v.price && `R$ ${v.price}`].filter(Boolean).join(", ");
   const specs = [v.engine, v.powerHp && `${v.powerHp} cv`, v.torqueKgfm && `${v.torqueKgfm} kgfm`, v.acceleration && `0 a 100 em ${v.acceleration} s`, v.drivetrain && `tração ${v.drivetrain.toLowerCase()}`].filter(Boolean).join(", ");
-  const specsFilled = SPEC_FIELDS.some((f) => v[f]);
+  const highlightCount = (v.highlights ?? "").split("\n").filter((h) => h.trim()).length;
+  const presentation = [v.description && "Descrição", highlightCount > 0 && `${highlightCount} ${highlightCount === 1 ? "destaque" : "destaques"}`, v.internalNotes && "observações internas"].filter(Boolean).join(", ");
+  const hiddenLabels = HIDEABLE_FIELDS.filter((f) => hidden.has(f.key)).map((f) => f.label).join(", ");
   const hasError = (fields: string[]) => fields.some((f) => e[f]);
 
   return (
@@ -175,7 +177,7 @@ export function VehicleForm({
 
       <FormMessage state={state} />
 
-      <FoldPanel title="Identificação" summary={identity} meta="Só marca, modelo e ano do modelo são obrigatórios" open={!foldFilled || hasError(IDENTITY_FIELDS)}>
+      <FoldPanel title="Identificação" summary={identity} meta="Só marca, modelo e ano do modelo são obrigatórios" open={!folded || hasError(IDENTITY_FIELDS)}>
         <VehicleLookup initial={v} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Marca" name="brand" list="brands" defaultValue={v.brand} error={e.brand} autoComplete="off" required />
@@ -195,7 +197,7 @@ export function VehicleForm({
         </div>
       </FoldPanel>
 
-      <FoldPanel title="Ficha técnica" summary={specs || "Preenchida"} meta="Deixe em branco o que não souber: nada é preenchido sozinho" open={!foldFilled || !specsFilled || hasError(SPEC_FIELDS)}>
+      <FoldPanel title="Ficha técnica" summary={specs || (SPEC_FIELDS.some((f) => v[f]) ? "Preenchida" : "Ainda não preenchida")} meta="Deixe em branco o que não souber: nada é preenchido sozinho" open={!folded || hasError(SPEC_FIELDS)}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Motorização" name="engine" defaultValue={v.engine} error={e.engine} placeholder="Ex.: 3.0 biturbo" />
           <Field label="Tração" name="drivetrain" list="drivetrains" defaultValue={v.drivetrain} error={e.drivetrain} autoComplete="off" />
@@ -210,7 +212,7 @@ export function VehicleForm({
         </div>
       </FoldPanel>
 
-      <Panel title="Apresentação">
+      <FoldPanel title="Apresentação" summary={presentation || "Ainda não preenchida"} meta="Descrição, destaques e observações da equipe" open={!folded || hasError(PRESENTATION_FIELDS)}>
         <div className="flex flex-col gap-4">
           <TextAreaField label="Descrição" name="description" rows={5} defaultValue={v.description} error={e.description} />
           <TextAreaField
@@ -230,15 +232,15 @@ export function VehicleForm({
             hint="Só a equipe vê. Não aparecem na página pública."
           />
         </div>
-      </Panel>
+      </FoldPanel>
 
-      <Panel title="Dados a esconder na página pública" meta="Marque o que a loja prefere não mostrar">
+      <FoldPanel title="Dados a esconder na página pública" summary={hiddenLabels ? `Escondidos: ${hiddenLabels}` : "Nada escondido"} meta="Marque o que a loja prefere não mostrar" open={!folded}>
         <div className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
           {HIDEABLE_FIELDS.map((f) => (
             <CheckField key={f.key} label={f.label} name="hidden" value={f.key} defaultChecked={hidden.has(f.key)} />
           ))}
         </div>
-      </Panel>
+      </FoldPanel>
 
       <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t border-rule bg-ground px-4 py-3 lg:-mx-7 lg:px-7">
         <Link href={cancelHref} className="inline-flex h-9 max-lg:h-11 items-center rounded-full px-4 text-[0.8125rem] text-muted transition-colors duration-150 hover:text-white">
