@@ -6,7 +6,7 @@ import { Bot, Send, X } from "lucide-react";
 type ChatMessage = { role: "user" | "assistant"; text: string };
 const HISTORY_KEY = "apex-help-history-v1";
 const HISTORY_TTL = 24 * 60 * 60 * 1000;
-const SUGGESTIONS = ["Como cadastro um veículo?", "Como envio o modelo 3D?", "Como crio uma etiqueta NFC?"];
+const SUGGESTIONS = ["Como coloco um carro no ar?", "Vendi um carro, e agora?", "Como gravo a etiqueta NFC?", "Como chamo alguém pra equipe?"];
 
 /** Aberta pelo item "Ajuda" do menu (ou pelo topo, no celular): nenhum botão flutua sobre as telas. */
 export function ApexHelpChat({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -63,13 +63,13 @@ export function ApexHelpChat({ open, onClose }: { open: boolean; onClose: () => 
       const response = await fetch("/api/apex-help", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({ message, history: messages.slice(-6) }),
       });
       const data = await response.json().catch(() => ({})) as { answer?: string; error?: string };
-      if (!response.ok) throw new Error(data.error ?? "Não consegui responder agora.");
-      setMessages((current) => [...current, { role: "assistant", text: data.answer ?? "Não consegui preparar uma resposta." }]);
+      if (!response.ok) throw new Error(data.error ?? "Não consegui responder agora. Tenta de novo?");
+      setMessages((current) => [...current, { role: "assistant", text: data.answer ?? "Não consegui responder agora. Tenta de novo?" }]);
     } catch (error) {
-      setMessages((current) => [...current, { role: "assistant", text: error instanceof Error ? error.message : "O assistente está indisponível." }]);
+      setMessages((current) => [...current, { role: "assistant", text: error instanceof Error && !(error instanceof TypeError) ? error.message : "Parece que a internet caiu. Confere a conexão e tenta de novo." }]);
     } finally {
       setBusy(false);
     }
@@ -85,22 +85,25 @@ export function ApexHelpChat({ open, onClose }: { open: boolean; onClose: () => 
       <header className="flex items-center justify-between border-b border-line px-4 py-3">
         <div className="flex items-center gap-3">
           <span className="grid size-9 place-items-center rounded-full bg-raised text-ink"><Bot size={18} /></span>
-          <div><h2 id="apex-chat-title" className="text-sm font-medium text-ink">Ajuda do Apex</h2><p className="text-xs text-faint">Dúvidas sobre o sistema</p></div>
+          <div><h2 id="apex-chat-title" className="text-sm font-medium text-ink">Ajuda do Apex</h2><p className="text-xs text-faint">Pergunta do seu jeito</p></div>
         </div>
-        <button type="button" aria-label="Fechar ajuda" onClick={onClose} className="grid size-11 place-items-center rounded-full text-muted hover:bg-raised"><X size={18} /></button>
+        <div className="flex items-center">
+          {messages.length > 0 ? <button type="button" onClick={() => { setMessages([]); field.current?.focus(); }} disabled={busy} className="h-11 rounded-full px-3 text-[0.8125rem] text-muted transition-colors hover:bg-raised hover:text-ink disabled:opacity-50">Nova conversa</button> : null}
+          <button type="button" aria-label="Fechar ajuda" onClick={onClose} className="grid size-11 place-items-center rounded-full text-muted hover:bg-raised"><X size={18} /></button>
+        </div>
       </header>
-      <div className="border-b border-line bg-raised/40 px-4 py-2 text-xs leading-5 text-faint">Respondo apenas sobre o Apex. O histórico fica neste navegador por até 24 horas. Não envie senhas, chaves ou dados privados de clientes.</div>
+      <div className="border-b border-line bg-raised/40 px-4 py-2 text-xs leading-5 text-faint">Posso errar, então confere o que for importante. Não manda senha nem dados de cliente por aqui. A conversa some em 24 horas.</div>
       <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
         {messages.length === 0 ? <div>
-          <p className="mb-3 rounded-2xl rounded-tl-sm bg-raised p-3 text-sm leading-6 text-ink">Oi! Posso ajudar com dúvidas sobre o painel, veículos, etiquetas NFC e QR, contatos ou modelos 3D.</p>
+          <p className="mb-3 rounded-2xl rounded-tl-sm bg-raised p-3 text-sm leading-6 text-ink">Oi! Tô aqui pra te ajudar com o Apex. Pode perguntar do seu jeito: carros, fotos, etiquetas, contatos, equipe, o que precisar.</p>
           <div className="flex flex-wrap gap-2">{SUGGESTIONS.map((question) => <button key={question} type="button" onClick={() => void send(question)} disabled={busy} className="rounded-full border border-control px-3 py-1.5 text-left text-xs text-muted max-lg:min-h-11 max-lg:text-[0.8125rem] transition-colors hover:bg-raised hover:text-ink disabled:opacity-50">{question}</button>)}</div>
         </div> : null}
         {messages.map((message, index) => <div key={`${index}-${message.role}`} className={`max-w-[90%] whitespace-pre-wrap rounded-2xl p-3 text-sm leading-6 ${message.role === "user" ? "ml-auto rounded-tr-sm bg-white text-black" : "rounded-tl-sm bg-raised text-ink"}`}>{message.text}</div>)}
-        {busy ? <p className="text-xs text-faint">Consultando a ajuda do Apex…</p> : null}
+        {busy ? <p className="text-xs text-faint">Escrevendo…</p> : null}
         <div ref={bottom} />
       </div>
       <form onSubmit={submit} className="flex items-center gap-2 border-t border-line p-3">
-        <input ref={field} value={input} onChange={(event) => setInput(event.target.value)} maxLength={1200} placeholder="Pergunte sobre o Apex…" aria-label="Sua pergunta" className="h-11 min-w-0 flex-1 rounded-full border border-control bg-ground px-4 text-sm text-ink outline-none placeholder:text-faint focus:border-white/40" />
+        <input ref={field} value={input} onChange={(event) => setInput(event.target.value)} maxLength={1200} placeholder="Escreve sua dúvida…" aria-label="Sua pergunta" className="h-11 min-w-0 flex-1 rounded-full border border-control bg-ground px-4 text-sm text-ink outline-none placeholder:text-faint focus:border-white/40" />
         <button type="submit" disabled={busy || !input.trim()} aria-label="Enviar pergunta" className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-black transition-opacity hover:opacity-80 disabled:opacity-40"><Send size={16} /></button>
       </form>
     </section> : null}

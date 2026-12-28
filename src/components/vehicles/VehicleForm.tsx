@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useActionState } from "react";
 import { CheckField, Field, FormMessage, SubmitButton, TextAreaField } from "@/components/auth/form-parts";
+import { FoldPanel } from "@/components/ui/FoldPanel";
 import { Panel } from "@/components/ui/Panel";
 import { idle, type ActionState } from "@/lib/action-state";
 import {
-  BRAND_SUGGESTIONS, CATEGORY_SUGGESTIONS, DRIVETRAIN_SUGGESTIONS, FUEL_SUGGESTIONS, HIDEABLE_FIELDS, TRANSMISSION_SUGGESTIONS,
+  BRAND_SUGGESTIONS, CATEGORY_SUGGESTIONS, DRIVETRAIN_SUGGESTIONS, FUEL_SUGGESTIONS, HIDEABLE_FIELDS, TRANSMISSION_SUGGESTIONS, formatKm,
 } from "@/lib/vehicles";
 
 type Action = (prev: ActionState, formData: FormData) => Promise<ActionState>;
@@ -87,6 +88,8 @@ function VehicleLookup({ initial }: { initial: Record<string, string> }) {
       text("drivetrain",({Fwd:"Dianteira",Rwd:"Traseira",Awd:"Integral"} as Record<string,string>)[String(data.driveType)]);
       text("category",({Sedan:"Sedã",Hatchback:"Hatch",Combi:"Perua",Suv:"SUV",Van:"Van",Minivan:"Minivan",Coupe:"Cupê",Cabriolet:"Conversível",Pickup:"Picape",Other:"Outro"} as Record<string,string>)[String(data.bodyType)]);
       num("powerHp",data.powerBhp,1.01387);num("cylinders",data.engineCylinders);num("displacementCc",data.engineDisplacementCc);num("torqueKgfm",data.torqueNm,0.101972,2);num("acceleration",data.acceleration0100Kph,1,1);
+      // A ficha pode estar recolhida: abre para a pessoa conferir o que o catálogo preencheu.
+      const sheet=document.querySelector('[name="engine"]')?.closest("details");if(sheet)sheet.open=true;
       const missing=[![data.powerBhp,data.powerKw].some(x=>typeof x==="number")&&"potência",typeof data.engineDisplacementCc!=="number"&&"cilindrada",typeof data.engineCylinders!=="number"&&"cilindros",!data.fuelType&&"combustível",!data.gearboxType&&"câmbio",!data.driveType&&"tração",typeof data.torqueNm!=="number"&&"torque",typeof data.acceleration0100Kph!=="number"&&"aceleração",typeof data.topSpeedKph!=="number"&&"velocidade máxima"].filter(Boolean);
       setStatus(missing.length?`Dados preenchidos. Complete ou confira: ${missing.join(", ")}.`:"Dados técnicos preenchidos; confira antes de salvar.");
     } catch {setStatus("Não foi possível carregar essa versão. Tente novamente ou preencha manualmente.");} finally {setBusy(false);}
@@ -133,16 +136,22 @@ function Datalist({ id, items }: { id: string; items: string[] }) {
   );
 }
 
+const IDENTITY_FIELDS = ["brand", "model", "version", "color", "modelYear", "manufactureYear", "mileageKm", "fuel", "transmission", "category", "price"];
+const SPEC_FIELDS = ["engine", "drivetrain", "powerHp", "torqueKgfm", "acceleration", "cylinders", "displacementCc", "otherDetails"];
+
 export function VehicleForm({
   action,
   initial,
   submitLabel,
   cancelHref,
+  foldFilled = false,
 }: {
   action: Action;
   initial: Record<string, string>;
   submitLabel: string;
   cancelHref: string;
+  /** Na edição, Identificação e Ficha técnica já preenchidas começam recolhidas. */
+  foldFilled?: boolean;
 }) {
   const [state, formAction] = useActionState(action, idle);
   const v = state.values ?? initial;
@@ -150,6 +159,11 @@ export function VehicleForm({
   const hidden = new Set((v.hidden ?? "").split(",").filter(Boolean));
   // key força o formulário a recomeçar com os valores certos depois de salvar.
   const key = state.status === "success" ? "ok" : state.status === "error" ? "err" : "init";
+
+  const identity = [`${v.brand ?? ""} ${v.model ?? ""}`.trim(), v.version, v.modelYear, /^\d+$/.test(v.mileageKm ?? "") ? formatKm(Number(v.mileageKm)) : null, v.price && `R$ ${v.price}`].filter(Boolean).join(", ");
+  const specs = [v.engine, v.powerHp && `${v.powerHp} cv`, v.torqueKgfm && `${v.torqueKgfm} kgfm`, v.acceleration && `0 a 100 em ${v.acceleration} s`, v.drivetrain && `tração ${v.drivetrain.toLowerCase()}`].filter(Boolean).join(", ");
+  const specsFilled = SPEC_FIELDS.some((f) => v[f]);
+  const hasError = (fields: string[]) => fields.some((f) => e[f]);
 
   return (
     <form key={key} action={formAction} noValidate className="flex flex-col gap-4">
@@ -161,7 +175,7 @@ export function VehicleForm({
 
       <FormMessage state={state} />
 
-      <Panel title="Identificação" meta="Só marca, modelo e ano do modelo são obrigatórios">
+      <FoldPanel title="Identificação" summary={identity} meta="Só marca, modelo e ano do modelo são obrigatórios" open={!foldFilled || hasError(IDENTITY_FIELDS)}>
         <VehicleLookup initial={v} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Marca" name="brand" list="brands" defaultValue={v.brand} error={e.brand} autoComplete="off" required />
@@ -179,9 +193,9 @@ export function VehicleForm({
             <CheckField label="Mostrar o preço na página pública" name="showPrice" defaultChecked={v.showPrice === "on"} />
           </div>
         </div>
-      </Panel>
+      </FoldPanel>
 
-      <Panel title="Ficha técnica" meta="Deixe em branco o que não souber: nada é preenchido sozinho">
+      <FoldPanel title="Ficha técnica" summary={specs || "Preenchida"} meta="Deixe em branco o que não souber: nada é preenchido sozinho" open={!foldFilled || !specsFilled || hasError(SPEC_FIELDS)}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Motorização" name="engine" defaultValue={v.engine} error={e.engine} placeholder="Ex.: 3.0 biturbo" />
           <Field label="Tração" name="drivetrain" list="drivetrains" defaultValue={v.drivetrain} error={e.drivetrain} autoComplete="off" />
@@ -194,7 +208,7 @@ export function VehicleForm({
         <div className="mt-4">
           <TextAreaField label="Outros detalhes" name="otherDetails" rows={3} defaultValue={v.otherDetails} error={e.otherDetails} />
         </div>
-      </Panel>
+      </FoldPanel>
 
       <Panel title="Apresentação">
         <div className="flex flex-col gap-4">

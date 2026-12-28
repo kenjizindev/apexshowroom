@@ -148,6 +148,7 @@ export default async function VeiculoPage({
             initial={vehicleToForm(v)}
             submitLabel="Salvar alterações"
             cancelHref="/painel/veiculos"
+            foldFilled
           />
         </div>
 

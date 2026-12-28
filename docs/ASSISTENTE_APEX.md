@@ -1,10 +1,12 @@
 # Assistente de ajuda do Apex
 
-A ajuda abre pelo item **Ajuda** no menu do painel (no celular, pelo ícone no topo). Ele responde somente perguntas cobertas pela base estática em `src/lib/apex-help.ts`. A rota requer sessão autenticada, usa no máximo três trechos de ajuda selecionados por palavras da pergunta, não acessa tabelas/Storage da loja e não guarda o histórico. O navegador mantém as mensagens apenas na tela atual.
+A ajuda abre pelo item **Ajuda** no menu do painel (no celular, pelo ícone no topo). Ele responde em tom informal e só com base no guia fixo em `src/lib/apex-help.ts`, que vai inteiro em cada pergunta. **Mudou uma tela do painel? Atualize o guia também.** As instruções de tom e segurança ficam em `src/app/api/apex-help/route.ts`.
+
+A rota exige sessão, recebe a pergunta e até 6 mensagens anteriores da conversa, não acessa tabelas nem Storage da loja e não guarda nada. O histórico fica só no navegador, por até 24 horas.
 
 ## Provedor e cota
 
-O modelo configurado é `@cf/google/gemma-4-26b-a4b-it` no Cloudflare Workers AI, usando a API REST diretamente do servidor Next. No plano Workers Free, o serviço inclui uma alocação diária de 10.000 Neurons. Ao esgotá-la, chamadas falham até a renovação diária. No plano Workers Paid, uso acima da alocação pode ser cobrado. Consulte a [página oficial de preços](https://developers.cloudflare.com/workers-ai/platform/pricing/) antes de ativar billing.
+O modelo configurado é `@cf/google/gemma-4-26b-a4b-it` no Cloudflare Workers AI, usando a API REST diretamente do servidor Next. No plano Workers Free, o serviço inclui uma alocação diária de 10.000 Neurons. Ao esgotá-la, chamadas falham até a renovação diária. No plano Workers Paid, uso acima da alocação pode ser cobrado. Cada pergunta gasta cerca de 40 a 50 Neurons (guia, conversa e resposta), o que dá por volta de 200 por dia na cota gratuita, somando todas as lojas. Consulte a [página oficial de preços](https://developers.cloudflare.com/workers-ai/platform/pricing/) antes de ativar billing.
 
 ## Ativação
 
@@ -16,4 +18,4 @@ O modelo configurado é `@cf/google/gemma-4-26b-a4b-it` no Cloudflare Workers AI
 
 ## Escopo e privacidade
 
-O chat não pode consultar veículos, leads, perfil, nome da loja, equipe ou configurações. Ele envia à Cloudflare apenas a pergunta mais recente do usuário e trechos fixos de ajuda do Apex. Não inclua senhas, tokens, chaves ou dados privados na pergunta. O modelo listado pela Cloudflare indica suporte a zero data retention; isso não substitui a revisão dos termos/controles da conta Cloudflare.
+O chat não pode consultar veículos, leads, perfil, nome da loja, equipe ou configurações. Ele envia à Cloudflare a pergunta, até 6 mensagens anteriores da mesma conversa e o guia fixo do Apex. Não inclua senhas, tokens, chaves ou dados privados na pergunta. O modelo listado pela Cloudflare indica suporte a zero data retention; isso não substitui a revisão dos termos/controles da conta Cloudflare.
