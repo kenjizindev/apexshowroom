@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { deleteTagAction, renameTagAction, unlinkTagAction } from "../actions";
 import { Field } from "@/components/auth/form-parts";
 import { LinkTagToVehicle } from "@/components/tags/TagLinkForms";
+import { NfcWriter } from "@/components/tags/NfcWriter";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { ConfirmForm } from "@/components/ui/ConfirmForm";
 import { Flash, ProvisionalNotice } from "@/components/ui/Flash";
@@ -16,7 +17,7 @@ import { STATUS_LABEL, vehicleTitle, type VehicleStatus } from "@/lib/vehicles";
 export const metadata: Metadata = { title: "Etiqueta" };
 
 const smallButton =
-  "inline-flex h-9 items-center justify-center rounded-full border border-control px-4 text-[0.8125rem] font-medium text-ink transition-colors duration-150 hover:bg-raised";
+  "inline-flex h-9 max-lg:h-11 items-center justify-center rounded-full border border-control px-4 text-[0.8125rem] font-medium text-ink transition-colors duration-150 hover:bg-raised";
 
 export default async function EtiquetaDetalhePage({
   params,
@@ -88,6 +89,10 @@ export default async function EtiquetaDetalhePage({
         </Panel>
 
         <div className="flex min-w-0 flex-col gap-4">
+          <Panel title="Gravar no chip NFC">
+            <NfcWriter url={nfcUrl} provisional={isProvisionalSite()} />
+          </Panel>
+
           <Panel title="Endereços da etiqueta">
             <p className="text-small text-faint">Para gravar no chip NFC</p>
             <p className="num mt-1 break-all text-[1.0625rem] text-ink">{nfcUrl}</p>
@@ -138,7 +143,7 @@ export default async function EtiquetaDetalhePage({
             </form>
           </Panel>
 
-          <Panel title="Como gravar o endereço no chip NFC">
+          <Panel title="Gravar com um aplicativo (iPhone e outros)">
             <ol className="flex list-decimal flex-col gap-2 pl-5 text-muted marker:text-faint">
               <li>No celular, abra um aplicativo gratuito de gravação NFC (por exemplo, o NFC Tools, para Android e iPhone).</li>
               <li>Escolha gravar um registro do tipo <span className="text-ink">URL</span> e cole o <span className="text-ink">endereço do chip</span> acima (o que termina em ?via=nfc).</li>
@@ -150,7 +155,7 @@ export default async function EtiquetaDetalhePage({
           {isAdmin ? (
             <div>
               <ConfirmForm action={deleteTagAction.bind(null, id)} message="Excluir esta etiqueta? O endereço dela deixa de funcionar e quem já gravou o chip ou imprimiu o QR Code precisará refazer.">
-                <button type="submit" className="h-9 rounded-full border border-control px-4 text-[0.8125rem] font-medium text-negative transition-colors duration-150 hover:bg-raised">
+                <button type="submit" className="h-9 max-lg:h-11 rounded-full border border-control px-4 text-[0.8125rem] font-medium text-negative transition-colors duration-150 hover:bg-raised">
                   Excluir etiqueta
                 </button>
               </ConfirmForm>

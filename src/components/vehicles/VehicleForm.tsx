@@ -97,21 +97,21 @@ function VehicleLookup({ initial }: { initial: Record<string, string> }) {
       <p className="mt-1 text-small text-muted">Pesquise marca, modelo e ano no catálogo ou preencha os campos abaixo. Selecione uma versão para importar os dados disponíveis.</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div>
-          <input aria-label="Pesquisar marca" className="mb-2 h-9 w-full rounded-lg bg-rule px-3 text-sm text-ink" placeholder="Pesquisar marca…" value={brandSearch} onChange={e=>setBrandSearch(e.target.value)} />
-          <select aria-label="Marca do catálogo" className="h-10 w-full rounded-lg bg-rule px-3 text-ink" value={brandId} onChange={e=>{const selected=brands.find(b=>b.id===e.target.value);syncVehicleField("brand",selected?.name);setBrandId(e.target.value);setBrandSearch("");setModelId("");setModelSearch("");setVariants([]);setVariantsLoaded(false);}}>
+          <input aria-label="Pesquisar marca" className="mb-2 h-9 max-lg:h-11 w-full rounded-lg bg-rule px-3 text-sm text-ink" placeholder="Pesquisar marca…" value={brandSearch} onChange={e=>setBrandSearch(e.target.value)} />
+          <select aria-label="Marca do catálogo" className="h-10 max-lg:h-11 w-full rounded-lg bg-rule px-3 text-ink" value={brandId} onChange={e=>{const selected=brands.find(b=>b.id===e.target.value);syncVehicleField("brand",selected?.name);setBrandId(e.target.value);setBrandSearch("");setModelId("");setModelSearch("");setVariants([]);setVariantsLoaded(false);}}>
             <option value="">Marca ({brands.length})</option>{brands.filter(b=>b.name.toLowerCase().includes(brandSearch.toLowerCase())).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </div>
         <div>
-          <input aria-label="Pesquisar modelo" className="mb-2 h-9 w-full rounded-lg bg-rule px-3 text-sm text-ink" placeholder="Pesquisar modelo…" value={modelSearch} onChange={e=>setModelSearch(e.target.value)} disabled={!brandId} />
-          <select aria-label="Modelo do catálogo" className="h-10 w-full rounded-lg bg-rule px-3 text-ink" value={modelId} onChange={e=>{const selected=models.find(m=>m.id===e.target.value);syncVehicleField("model",selected?.name);setModelId(e.target.value);setVariants([]);setVariantsLoaded(false);}} disabled={!brandId}>
+          <input aria-label="Pesquisar modelo" className="mb-2 h-9 max-lg:h-11 w-full rounded-lg bg-rule px-3 text-sm text-ink" placeholder="Pesquisar modelo…" value={modelSearch} onChange={e=>setModelSearch(e.target.value)} disabled={!brandId} />
+          <select aria-label="Modelo do catálogo" className="h-10 max-lg:h-11 w-full rounded-lg bg-rule px-3 text-ink" value={modelId} onChange={e=>{const selected=models.find(m=>m.id===e.target.value);syncVehicleField("model",selected?.name);setModelId(e.target.value);setVariants([]);setVariantsLoaded(false);}} disabled={!brandId}>
             <option value="">Modelo ({models.length})</option>{models.filter(m=>m.name.toLowerCase().includes(modelSearch.toLowerCase())).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         </div>
-        <input aria-label="Ano do veículo para busca" className="h-10 rounded-lg bg-rule px-3 text-ink" inputMode="numeric" placeholder="Ano do modelo" value={year} onChange={e=>{const next=e.target.value.replace(/\D/g,"").slice(0,4);setYear(next);syncVehicleField("modelYear",next);}} />
+        <input aria-label="Ano do veículo para busca" className="h-10 max-lg:h-11 rounded-lg bg-rule px-3 text-ink" inputMode="numeric" placeholder="Ano do modelo" value={year} onChange={e=>{const next=e.target.value.replace(/\D/g,"").slice(0,4);setYear(next);syncVehicleField("modelYear",next);}} />
         <div>
-          <input aria-label="Pesquisar versão" className="mb-2 h-9 w-full rounded-lg bg-rule px-3 text-sm text-ink" placeholder="Pesquisar versão…" value={variantSearch} onChange={e=>setVariantSearch(e.target.value)} disabled={!variants.length} />
-          <select aria-label="Versão encontrada" className="h-10 w-full rounded-lg bg-rule px-3 text-ink" defaultValue="" onChange={e=>void applyVariant(e.target.value)} disabled={!variants.length||busy}>
+          <input aria-label="Pesquisar versão" className="mb-2 h-9 max-lg:h-11 w-full rounded-lg bg-rule px-3 text-sm text-ink" placeholder="Pesquisar versão…" value={variantSearch} onChange={e=>setVariantSearch(e.target.value)} disabled={!variants.length} />
+          <select aria-label="Versão encontrada" className="h-10 max-lg:h-11 w-full rounded-lg bg-rule px-3 text-ink" defaultValue="" onChange={e=>void applyVariant(e.target.value)} disabled={!variants.length||busy}>
             <option value="">{busy?"Carregando ficha…":variants.length?`Versões (${variants.length})`:variantsLoaded?"Nenhuma versão encontrada":"Versão"}</option>
             {variants.filter(v=>v.name.toLowerCase().includes(variantSearch.toLowerCase())).map(v=><option key={v.id} value={v.id}>{v.name} · {v.yearFrom??"?"}{v.yearTo?`–${v.yearTo}`:"+"}</option>)}
           </select>
@@ -227,7 +227,7 @@ export function VehicleForm({
       </Panel>
 
       <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t border-rule bg-ground px-4 py-3 lg:-mx-7 lg:px-7">
-        <Link href={cancelHref} className="inline-flex h-9 items-center rounded-full px-4 text-[0.8125rem] text-muted transition-colors duration-150 hover:text-white">
+        <Link href={cancelHref} className="inline-flex h-9 max-lg:h-11 items-center rounded-full px-4 text-[0.8125rem] text-muted transition-colors duration-150 hover:text-white">
           Voltar
         </Link>
         <div className="w-44">

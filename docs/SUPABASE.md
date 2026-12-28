@@ -24,6 +24,7 @@ No menu lateral, abra **SQL Editor**. Para cada arquivo abaixo, **nesta ordem**,
 10. `supabase/migrations/20261209090000_vehicle_limit_50.sql` (limite de 50 veículos)
 11. `supabase/migrations/20261209100000_enable_server_tracking_rpcs.sql` (RPCs do servidor, regras de caminho de mídia e limite 360° no banco)
 12. `supabase/migrations/20261209110000_revoke_browser_tracking_rpcs.sql` (remove acesso público antigo depois do deploy)
+13. `supabase/migrations/20261227120000_vehicle_360_spin.sql` (giro 360° aprovado na página pública e troca do giro inteiro de uma vez)
 
 > Quem já rodou até a sexta só precisa rodar a **sétima**.
 

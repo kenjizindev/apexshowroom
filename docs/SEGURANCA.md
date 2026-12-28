@@ -8,7 +8,7 @@
 - GLBs vão do navegador direto ao Supabase Storage por URL de upload temporária. O servidor autoriza o caminho com a sessão/RLS e valida o arquivo após o upload; o GLB não atravessa o limite de payload do Netlify.
 - O chat de ajuda só recebe a pergunta atual e trechos de uma base estática do Apex. A rota verifica autenticação, não consulta banco/Storage de tenant, não persiste o chat e não envia dados da loja ao modelo.
 - Storage valida que o caminho pertence a uma loja do usuário e, em arquivos de veículo, a um veículo existente daquela loja. O banco impõe o limite de 36 quadros 360° inclusive em uploads paralelos.
-- Links de autenticação/convite usam `NEXT_PUBLIC_SITE_URL` confiável; em produção, configure HTTPS. Cabeçalhos incluem `nosniff`, política de referrer, bloqueio de framing, restrição de câmera/microfone/localização e HSTS.
+- Links de autenticação/convite usam `NEXT_PUBLIC_SITE_URL` confiável; em produção, configure HTTPS. Cabeçalhos incluem `nosniff`, política de referrer, bloqueio de framing, câmera só no próprio site (captura do giro 360°), microfone e localização bloqueados e HSTS.
 
 ## Configuração necessária antes do próximo deploy
 
@@ -23,7 +23,7 @@ Se a chave server-only estiver ausente, a página pública continua abrindo, mas
 ## Limites que continuam importantes
 
 - Os buckets de mídia são públicos para leitura, requisito das páginas de carro. Armazene ali apenas imagens, quadros e modelos que podem ser vistos por qualquer visitante; não envie documentos privados.
-- CSP com nonce ainda não foi ligada: o Next precisa gerar nonce por resposta e o visualizador 3D carrega `model-viewer` de `unpkg`. Uma CSP mal ajustada pode quebrar scripts, o modelo e o cache das páginas. O passo recomendado é hospedar/pinar `model-viewer` localmente e implantar CSP com nonce e teste de todas as telas.
+- CSP com nonce ainda não foi ligada: o Next precisa gerar nonce por resposta. O `model-viewer` já é servido pelo próprio app, com versão fixa no `package.json`. Uma CSP mal ajustada pode quebrar scripts, o modelo e o cache das páginas. O passo recomendado é implantar CSP com nonce e teste de todas as telas.
 - Limites por visitante elevam o custo de spam, mas não substituem proteção de borda contra tráfego distribuído. Configure rate limit/WAF no provedor quando houver disponibilidade no plano. A configuração de autenticação, SMTP, MFA e backups do Supabase também deve ser revisada no painel da conta.
 - A assinatura de imagem confere o formato real básico; o app não reprocessa/decodifica a imagem no servidor. Os tipos aceitos são JPEG, PNG e WebP, sem SVG.
 

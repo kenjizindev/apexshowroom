@@ -31,7 +31,7 @@ export function ActivityChart({ rows, period }: { rows: DayRow[]; period: number
             role="tab"
             aria-selected={metric === m.id}
             onClick={() => setMetric(m.id)}
-            className={`h-7 rounded-full px-3 text-[0.8125rem] font-medium transition-colors duration-150 ${
+            className={`h-7 max-lg:h-11 rounded-full px-3 text-[0.8125rem] font-medium transition-colors duration-150 ${
               metric === m.id ? "bg-raised text-white" : "text-muted hover:text-white"
             }`}
           >

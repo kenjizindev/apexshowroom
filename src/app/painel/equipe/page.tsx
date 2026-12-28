@@ -24,7 +24,7 @@ interface InviteRow {
 
 const ROLE_LABEL = { admin: "Administrador", staff: "Funcionário" } as const;
 const smallButton =
-  "h-8 rounded-full border border-control px-3.5 text-[0.8125rem] font-medium text-ink transition-colors duration-150 hover:bg-raised";
+  "h-8 max-lg:h-11 whitespace-nowrap rounded-full border border-control px-3.5 text-[0.8125rem] font-medium text-ink transition-colors duration-150 hover:bg-raised";
 
 export default async function EquipePage({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   const { erro } = await searchParams;
@@ -69,7 +69,7 @@ export default async function EquipePage({ searchParams }: { searchParams: Promi
                     <p className="text-small text-faint">{ROLE_LABEL[m.role]}</p>
                   </div>
                   {self ? null : (
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <form action={changeRoleAction}>
                         <input type="hidden" name="user_id" value={m.user_id} />
                         <input type="hidden" name="role" value={m.role === "admin" ? "staff" : "admin"} />

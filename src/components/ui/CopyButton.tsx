@@ -16,7 +16,7 @@ export function CopyButton({ text, label = "Copiar link" }: { text: string; labe
           window.prompt("Copie o endereço:", text);
         }
       }}
-      className="h-8 shrink-0 rounded-full border border-control px-3.5 text-[0.8125rem] font-medium text-ink transition-colors duration-150 hover:bg-raised"
+      className="h-8 max-lg:h-11 shrink-0 rounded-full border border-control px-3.5 text-[0.8125rem] font-medium text-ink transition-colors duration-150 hover:bg-raised"
     >
       {copied ? "Copiado" : label}
     </button>

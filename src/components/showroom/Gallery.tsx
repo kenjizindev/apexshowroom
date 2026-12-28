@@ -57,7 +57,7 @@ export function Gallery({ images, title }: Props) {
   };
 
   return (
-    <section aria-label={`Fotos de ${title}`} className="mx-auto max-w-[96rem] px-6 lg:px-12">
+    <section aria-label={`Fotos de ${title}`} className="mx-auto max-w-[110rem] px-4 sm:px-6 lg:px-12">
       <div
         {...swipe}
         className="relative aspect-[4/3] max-h-[72svh] w-full overflow-hidden rounded-2xl bg-[#0c0c0c] sm:aspect-[16/10]"

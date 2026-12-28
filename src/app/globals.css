@@ -71,6 +71,20 @@
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 
+/* Celular e tablet: sem zoom por pinça ou toque duplo (o iPhone ignora o aviso do viewport) e campos com 16px,
+   para a tela não ampliar sozinha ao tocar neles. */
+@media (max-width: 1023px), (pointer: coarse) {
+  html, body { touch-action: pan-x pan-y; }
+  input, select, textarea { font-size: 1rem; }
+}
+
+/* Envio em andamento, sem porcentagem conhecida. */
+@keyframes busy { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.busy-bar { animation: busy 1.4s ease-in-out infinite; }
+
+/* Palco do carro em 3D: luz de estúdio atrás do veículo, para carros escuros não sumirem no fundo preto. */
+.stage { background: radial-gradient(ellipse 50% 50% at 50% 50%, #3b3c40 0%, #1d1e20 45%, #000 100%); }
+
 /* Entrada dos títulos das páginas públicas do showroom. */
 @keyframes rise { from { transform: translateY(110%); } to { transform: translateY(0); } }
 @keyframes shift { from { transform: translateY(28px); } to { transform: none; } }

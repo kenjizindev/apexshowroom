@@ -12,8 +12,8 @@ export function ButtonLink({ href, children, variant = "primary", className = ""
   const base = "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full text-[0.8125rem] font-medium transition-colors duration-150";
   const styles =
     variant === "primary"
-      ? "h-9 bg-primary px-4 text-primary-ink hover:bg-white/85"
-      : "h-8 border border-control px-3.5 text-ink hover:bg-raised";
+      ? "h-9 max-lg:h-11 bg-primary px-4 text-primary-ink hover:bg-white/85"
+      : "h-8 max-lg:h-11 border border-control px-3.5 text-ink hover:bg-raised";
   return (
     <Link href={href} className={`${base} ${styles} ${className}`}>
       {children}

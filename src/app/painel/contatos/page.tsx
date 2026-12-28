@@ -95,7 +95,7 @@ export default async function ContatosPage({ searchParams }: { searchParams: Pro
                     <p className="truncate text-ink">{l.name}</p>
                     <p className="num text-small text-faint">{formatPhoneBr(l.phone)}</p>
                   </div>
-                  <p className="min-w-0 truncate text-muted">
+                  <p className="min-w-0 text-muted max-sm:line-clamp-2 sm:truncate">
                     {l.vehicle_id && title ? (
                       <Link href={`/painel/veiculos/${l.vehicle_id}`} className="underline-offset-4 hover:underline">
                         {title}
@@ -119,12 +119,12 @@ export default async function ContatosPage({ searchParams }: { searchParams: Pro
                     </span>
                   </p>
                   <div className="flex items-center gap-2 lg:w-[11.5rem] lg:justify-end">
-                    <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center rounded-full bg-primary px-3.5 text-[0.8125rem] font-medium text-primary-ink transition-colors duration-150 hover:bg-white/85">
+                    <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 max-lg:h-11 items-center rounded-full bg-primary px-3.5 text-[0.8125rem] font-medium text-primary-ink transition-colors duration-150 hover:bg-white/85">
                       Responder
                     </a>
                     {isAdmin ? (
                       <ConfirmForm action={deleteLeadAction.bind(null, l.id)} message={`Excluir o contato de ${l.name}? Isso apaga o registro de vez.`}>
-                        <button type="submit" className="h-8 rounded-full px-3 text-[0.8125rem] text-muted transition-colors duration-150 hover:bg-raised hover:text-white">
+                        <button type="submit" className="h-8 max-lg:h-11 rounded-full px-3 text-[0.8125rem] text-muted transition-colors duration-150 hover:bg-raised hover:text-white">
                           Excluir
                         </button>
                       </ConfirmForm>

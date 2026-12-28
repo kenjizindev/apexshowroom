@@ -14,7 +14,7 @@ interface UploadItem {
 }
 
 const iconButton =
-  "grid size-9 place-items-center rounded-full text-muted transition-colors duration-150 hover:bg-raised hover:text-white disabled:opacity-40 disabled:hover:bg-transparent";
+  "grid size-9 place-items-center max-lg:min-[360px]:size-11 rounded-full text-muted transition-colors duration-150 hover:bg-raised hover:text-white disabled:opacity-40 disabled:hover:bg-transparent";
 
 export function PhotoManager({ vehicleId, images }: { vehicleId: string; images: ImageRow[] }) {
   const router = useRouter();
@@ -119,7 +119,7 @@ export function PhotoManager({ vehicleId, images }: { vehicleId: string; images:
         }`}
       >
         <ImagePlus size={22} strokeWidth={1.5} className="text-muted" aria-hidden="true" />
-        <p className="text-ink">Arraste as fotos aqui ou escolha no computador</p>
+        <p className="text-ink"><span className="lg:hidden">Escolha as fotos ou tire na hora</span><span className="max-lg:hidden">Arraste as fotos aqui ou escolha no computador</span></p>
         <p className="text-small text-faint">
           JPG, PNG ou WebP. As fotos são reduzidas antes do envio. {items.length} de {MAX_IMAGES} fotos.
         </p>
@@ -139,7 +139,7 @@ export function PhotoManager({ vehicleId, images }: { vehicleId: string; images:
           type="button"
           disabled={uploading || remaining <= 0}
           onClick={() => inputRef.current?.click()}
-          className="mt-1 inline-flex h-9 items-center rounded-full bg-primary px-4 text-[0.8125rem] font-medium text-primary-ink transition-colors duration-150 hover:bg-white/85 disabled:opacity-50"
+          className="mt-1 inline-flex h-9 max-lg:h-11 items-center rounded-full bg-primary px-4 text-[0.8125rem] font-medium text-primary-ink transition-colors duration-150 hover:bg-white/85 disabled:opacity-50"
         >
           {uploading ? "Enviando…" : "Escolher fotos"}
         </button>
@@ -173,7 +173,11 @@ export function PhotoManager({ vehicleId, images }: { vehicleId: string; images:
                 <img src={mediaUrl(img.storage_path)} alt={`Foto ${i + 1} do veículo`} loading="lazy" className="aspect-[4/3] w-full object-cover" />
                 {img.is_cover ? (
                   <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2.5 py-1 text-small text-white">Capa</span>
-                ) : null}
+                ) : (
+                  <button type="button" className="absolute bottom-1.5 right-1.5 grid size-11 place-items-center rounded-full bg-black/70 text-white transition-colors duration-150 hover:bg-black disabled:opacity-40 lg:size-9" aria-label="Usar como capa" title="Usar como capa" disabled={pending} onClick={() => makeCover(img.id)}>
+                    <Star size={16} strokeWidth={1.5} />
+                  </button>
+                )}
               </div>
               <div className="mt-1 flex items-center justify-between">
                 <div className="flex">
@@ -185,11 +189,6 @@ export function PhotoManager({ vehicleId, images }: { vehicleId: string; images:
                   </button>
                 </div>
                 <div className="flex items-center">
-                  {img.is_cover ? null : (
-                    <button type="button" className={iconButton} aria-label="Usar como capa" title="Usar como capa" disabled={pending} onClick={() => makeCover(img.id)}>
-                      <Star size={16} strokeWidth={1.5} />
-                    </button>
-                  )}
                   <button type="button" className={iconButton} aria-label="Excluir foto" disabled={pending} onClick={() => remove(img.id)}>
                     <Trash2 size={16} strokeWidth={1.5} />
                   </button>

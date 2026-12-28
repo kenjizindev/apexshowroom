@@ -12,17 +12,22 @@ export const APEX_HELP_DOCUMENTS = [
   },
   {
     title: "Fotos e página do veículo",
-    text: "A página pública é /v/ seguido pelo endereço do veículo. Fotos são enviadas pela edição do veículo. Uma foto de capa aparece primeiro; a galeria aceita até 20 fotos por veículo. Preço, ficha técnica e links de contato dependem das informações salvas e das opções de exibição escolhidas.",
+    text: "A página pública é /v/ seguido pelo endereço do veículo. Fotos são enviadas pela edição do veículo. Uma foto de capa aparece primeiro; a galeria aceita até 20 fotos por veículo. Se o veículo tiver giro 360° ou modelo 3D, a página do cliente mostra só o giro ou o 3D, sem as fotos; ao remover o giro e o 3D, as fotos voltam. Preço, ficha técnica e links de contato dependem das informações salvas e das opções de exibição escolhidas.",
     keywords: ["foto", "galeria", "capa", "página", "público", "endereço", "preço", "informações"],
   },
   {
     title: "Modelos 3D GLB",
-    text: "Na edição do veículo, a área Modelos 3D reais permite enviar os arquivos GLB de exterior e interior separadamente. O limite é 30 MB por arquivo. Se uma vista não tiver arquivo real, a demonstração provisória pode aparecer. O arquivo precisa ser GLB versão 2. O upload vai direto ao Supabase Storage com autorização temporária; não coloque a chave do Supabase em arquivos GLB.",
+    text: "Na edição do veículo, a área Modelos 3D reais permite enviar os arquivos GLB de exterior e interior separadamente. O limite é 30 MB por arquivo. Sem modelo 3D nem giro 360°, a página pública mostra a galeria de fotos no lugar. Arquivos com menos de 10 MB abrem mais rápido no celular do cliente. O arquivo precisa ser GLB versão 2. O upload vai direto ao Supabase Storage com autorização temporária; não coloque a chave do Supabase em arquivos GLB.",
     keywords: ["3d", "glb", "modelo", "exterior", "interior", "upload", "arquivo", "30 mb", "storage"],
   },
   {
+    title: "Giro 360° com fotos",
+    text: "Abra o veículo pelo celular e, em Giro 360°, toque em Começar captura guiada. São 24 fotos (ou 12 na versão rápida): comece na frente do carro e ande sempre para a sua direita, na mesma distância e altura, com o carro inteiro na moldura e as rodas na linha. A foto anterior aparece em transparência para alinhar. O app avisa se a foto ficou escura, clara demais ou tremida. No fim, confira o giro, refaça a foto que precisar e salve. Também dá para usar de 8 a 36 fotos prontas, na ordem dos nomes dos arquivos. Prefira sombra ou dia nublado e não use zoom.",
+    keywords: ["360", "giro", "girar", "volta", "câmera", "fotografar", "captura", "guiada", "tirar fotos"],
+  },
+  {
     title: "Etiquetas NFC e QR",
-    text: "Abra Etiquetas no painel para criar, vincular e imprimir etiquetas QR. Cada etiqueta tem um endereço fixo. Para NFC, grave esse endereço no chip usando um aplicativo de gravação NFC. Uma etiqueta deve ser ligada a um veículo publicado para abrir a página dele; sem vínculo, mostra uma página neutra. O limite configurado é 200 etiquetas por loja.",
+    text: "Abra Etiquetas no painel para criar, vincular e imprimir etiquetas QR. Cada etiqueta tem um endereço fixo. Para NFC, abra a etiqueta no Chrome de um celular Android e use Gravar chip com este celular; no iPhone ou em outro navegador, grave o endereço com um aplicativo de gravação NFC. Uma etiqueta deve ser ligada a um veículo publicado para abrir a página dele; sem vínculo, mostra uma página neutra. O limite configurado é 200 etiquetas por loja.",
     keywords: ["etiqueta", "nfc", "qr", "chip", "gravar", "vincular", "imprimir", "200"],
   },
   {

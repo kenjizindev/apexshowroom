@@ -57,13 +57,13 @@ export function LogoUploader({ logoPath }: { logoPath: string | null }) {
             type="button"
             disabled={busy}
             onClick={() => input.current?.click()}
-            className="h-9 rounded-full border border-control px-4 text-[0.8125rem] font-medium text-ink transition-colors duration-150 hover:bg-raised disabled:opacity-50"
+            className="h-9 max-lg:h-11 rounded-full border border-control px-4 text-[0.8125rem] font-medium text-ink transition-colors duration-150 hover:bg-raised disabled:opacity-50"
           >
             {busy ? "Enviando…" : logoPath ? "Trocar logotipo" : "Enviar logotipo"}
           </button>
           {logoPath ? (
             <form action={removeLogoAction}>
-              <button type="submit" className="h-9 rounded-full px-3 text-[0.8125rem] text-muted transition-colors duration-150 hover:bg-raised hover:text-white">
+              <button type="submit" className="h-9 max-lg:h-11 rounded-full px-3 text-[0.8125rem] text-muted transition-colors duration-150 hover:bg-raised hover:text-white">
                 Remover
               </button>
             </form>

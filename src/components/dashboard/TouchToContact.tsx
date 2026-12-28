@@ -20,7 +20,8 @@ export function TouchToContact({ views, whatsappClicks, contacts, origins, perio
     { label: "Cliques no WhatsApp", value: whatsappClicks },
     { label: "Pedidos de contato", value: contacts },
   ];
-  const rate = views > 0 ? `${((contacts / views) * 100).toFixed(1).replace(".", ",")}%` : null;
+  // Com menos aberturas que pedidos (aberturas bloqueadas ou da própria equipe), a taxa não faz sentido.
+  const rate = views > 0 && contacts <= views ? `${((contacts / views) * 100).toFixed(1).replace(".", ",")}%` : null;
 
   return (
     <Panel title="Do toque ao contato" meta={`${period} dias`}>
@@ -32,14 +33,14 @@ export function TouchToContact({ views, whatsappClicks, contacts, origins, perio
               <span className="num text-ink">{formatInt(r.value)}</span>
             </div>
             <div className="mt-2 h-1 overflow-hidden rounded-full bg-raised">
-              <div className="h-full rounded-full bg-accent" style={{ width: views > 0 ? `${(r.value / views) * 100}%` : "0%" }} />
+              <div className="h-full rounded-full bg-accent" style={{ width: `${(r.value / Math.max(views, whatsappClicks, contacts, 1)) * 100}%` }} />
             </div>
           </li>
         ))}
       </ul>
       <p className="mt-2 text-small text-faint">
         Pedidos de contato por página aberta:{" "}
-        {rate ? <span className="num text-ink">{rate}</span> : <span>sem aberturas no período</span>}
+        {rate ? <span className="num text-ink">{rate}</span> : <span>{views > 0 ? "poucos dados no período" : "sem aberturas no período"}</span>}
       </p>
       <p className="mt-4 text-small text-faint">Como as páginas foram abertas</p>
       <dl className="mt-2 grid grid-cols-3 gap-3 rounded-xl bg-raised/60 p-3">

@@ -1,6 +1,7 @@
 import { ArrowUpRight, AtSign, MapPin, MessageCircle, Phone } from "lucide-react";
 import { ContactSection } from "./ContactSection";
 import { CarModelViewer } from "./CarModelViewer";
+import { Gallery } from "./Gallery";
 import { ViewTracker } from "./ViewTracker";
 import { WhatsAppLink } from "./WhatsAppLink";
 import { BRAND } from "@/config/brand";
@@ -34,8 +35,11 @@ export function VehicleShowroom({ v }: { v: PublicVehicle }) {
   const allSpecs = specRows(v);
   const specs = allSpecs.length > 1 ? allSpecs : [];
   const stats = keyStats(v);
-  const vehicleFacts = [...(v.price !== null && v.status !== "sold" ? [{ label: "Preço", value: formatPrice(v.price) }] : []), ...stats];
   const sold = v.status === "sold";
+  const price = v.price !== null && !sold ? formatPrice(v.price) : null;
+  const frames = v.frames_360 ?? [];
+  // Um ou outro: com giro 360° ou 3D, a página não mostra as fotos.
+  const hasStage = frames.length > 1 || Boolean(v.models_3d?.exterior || v.models_3d?.interior);
   const reserved = v.status === "reserved";
   const wa = v.store.whatsapp;
   const subtitle = [v.version, v.manufacture_year && v.manufacture_year !== v.model_year ? `${v.manufacture_year}/${v.model_year}` : String(v.model_year)]
@@ -51,7 +55,7 @@ export function VehicleShowroom({ v }: { v: PublicVehicle }) {
   const instagramUrl = v.store.instagram ? `https://instagram.com/${v.store.instagram.replace(/^@/, "")}` : null;
 
   return (
-    <div style={{ ["--accent" as string]: v.accent_color }} className="min-h-svh bg-black font-sans text-[1.0625rem] leading-[1.6] text-[#e6e6e3]">
+    <div style={{ ["--accent" as string]: v.accent_color }} className={`min-h-svh bg-black font-sans text-[1.0625rem] leading-[1.6] text-[#e6e6e3] ${sold ? "" : "pb-24 lg:pb-0"}`}>
       {!v.preview ? <ViewTracker slug={v.slug} /> : null}
       <header className="mx-auto flex max-w-[110rem] flex-wrap items-center justify-between gap-x-3 gap-y-3 border-b border-white/[.06] px-4 py-4 sm:px-6 sm:py-5 lg:flex-nowrap lg:px-12">
         <div className="flex min-w-0 items-center gap-3">
@@ -83,7 +87,7 @@ export function VehicleShowroom({ v }: { v: PublicVehicle }) {
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-[110rem] items-end gap-6 px-4 pb-8 pt-7 sm:gap-8 sm:px-6 sm:pt-8 lg:grid-cols-[1.5fr_1fr] lg:gap-16 lg:px-12 lg:pb-10 lg:pt-12">
+        <section className="mx-auto grid max-w-[110rem] items-end gap-6 px-4 pb-5 pt-7 sm:gap-8 sm:px-6 sm:pt-8 lg:grid-cols-[1.5fr_1fr] lg:gap-16 lg:px-12 lg:pb-10 lg:pt-12">
           <div className="min-w-0">
             {sold || reserved ? (
               <p className="mb-4 inline-flex h-8 items-center rounded-full border border-[var(--accent)] px-4 text-[0.875rem] text-[var(--accent)]">
@@ -105,12 +109,12 @@ export function VehicleShowroom({ v }: { v: PublicVehicle }) {
                 </WhatsAppLink>
               ) : null
             ) : wa ? (
-              <WhatsAppLink href={buildWhatsAppUrl(wa, whatsappMessage(v))} slug={v.slug} track={!v.preview} className={primaryButton}>
+              <WhatsAppLink href={buildWhatsAppUrl(wa, whatsappMessage(v))} slug={v.slug} track={!v.preview} className={`${primaryButton} max-lg:hidden`}>
                 <MessageCircle size={18} strokeWidth={1.5} aria-hidden="true" />
                 Falar no WhatsApp
               </WhatsAppLink>
             ) : v.store.phone ? (
-              <a href={phoneUrl!} className={primaryButton}>
+              <a href={phoneUrl!} className={`${primaryButton} max-lg:hidden`}>
                 <Phone size={18} strokeWidth={1.5} aria-hidden="true" />
                 Ligar para a loja
               </a>
@@ -118,35 +122,49 @@ export function VehicleShowroom({ v }: { v: PublicVehicle }) {
           </div>
         </section>
 
-        <CarModelViewer title={fullTitle(v)} color={v.accent_color} models={v.models_3d} />
+        {hasStage ? <CarModelViewer title={fullTitle(v)} frames={frames} models={v.models_3d ?? { exterior: null, interior: null }} /> : <Gallery images={v.images} title={fullTitle(v)} />}
 
-        {vehicleFacts.length > 0 ? (
-          <section aria-label="Números principais" className="mx-auto max-w-[110rem] px-6 pb-20 pt-10 lg:px-12 lg:pb-24 lg:pt-12">
-            <dl className="view-shift grid grid-cols-2 border-y border-white/[.09] py-6 sm:grid-cols-2 lg:grid-cols-4 sm:py-8">
-              {vehicleFacts.map((s) => (
-                <div key={s.label} className="py-3 sm:px-6 sm:py-2 sm:first:pl-0 sm:[&:not(:first-child)]:border-l sm:[&:not(:first-child)]:border-white/[.09]">
-                  <dd className={`num font-brand text-[clamp(1.5rem,1rem+2.8vw,3.1rem)] font-light leading-none ${s.label === "Preço" ? "text-[var(--accent)]" : "text-[#d7d9dc]"}`} style={wide}>
-                    {s.value}
-                  </dd>
-                  <dt className="mt-3 text-[0.7rem] uppercase tracking-[.16em] text-white/42">{s.label}</dt>
-                </div>
-              ))}
-            </dl>
+        {price || stats.length > 0 ? (
+          <section aria-label="Preço e números principais" className="mx-auto max-w-[110rem] px-4 pb-16 pt-10 sm:px-6 lg:px-12 lg:pb-24 lg:pt-14">
+            <div className="flex flex-col gap-8 border-y border-white/[.09] py-8 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
+              {price ? (
+                <p className="shrink-0">
+                  <span className={`block text-[0.875rem] ${DIM}`}>Preço</span>
+                  <span className="num mt-2 block font-brand text-[clamp(2.25rem,1.6rem+2.6vw,3.75rem)] font-light leading-none text-[var(--accent)]" style={wide}>
+                    {price}
+                  </span>
+                </p>
+              ) : null}
+              {stats.length > 0 ? (
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-6 sm:flex sm:flex-wrap sm:gap-x-12">
+                  {stats.map((s) => (
+                    <div key={s.label}>
+                      <dt className={`text-[0.875rem] ${DIM}`}>{s.label}</dt>
+                      <dd className="num mt-2 whitespace-nowrap font-brand text-[clamp(1.375rem,1.1rem+1.1vw,2rem)] font-light leading-none text-[#efefed]" style={wide}>
+                        {s.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+            </div>
           </section>
-        ) : null}
+        ) : (
+          <div className="h-16" />
+        )}
 
         {specs.length > 0 || v.other_details || v.highlights.length > 0 || v.description ? (
-          <div className="mx-auto grid max-w-[110rem] gap-16 px-6 pb-16 lg:grid-cols-2 lg:gap-24 lg:px-12 lg:pb-24">
+          <div className="mx-auto grid max-w-[110rem] gap-16 px-4 sm:px-6 pb-16 lg:grid-cols-2 lg:gap-24 lg:px-12 lg:pb-24">
             {specs.length > 0 || v.other_details ? (
               <section>
                 <h2 className={H2} style={wide}>
                   <span className="view-rise">Ficha técnica</span>
                 </h2>
-                <dl className="view-shift mt-8 grid grid-cols-1 gap-x-10 gap-y-7 sm:grid-cols-2">
+                <dl className="mt-8 grid grid-cols-2 gap-x-6 sm:gap-x-10">
                   {specs.map((r) => (
-                    <div key={r.label}>
+                    <div key={r.label} className="border-t border-white/[.09] py-4">
                       <dt className={`text-[0.875rem] ${DIM}`}>{r.label}</dt>
-                      <dd className="num mt-0.5 text-[1.25rem] leading-[1.3] text-[#efefed]">{r.value}</dd>
+                      <dd className="num mt-0.5 break-words text-[1.0625rem] leading-[1.35] sm:text-[1.25rem] text-[#efefed]">{r.value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -184,7 +202,7 @@ export function VehicleShowroom({ v }: { v: PublicVehicle }) {
         ) : null}
 
         {!sold ? (
-          <section id="contato" className="mx-auto grid max-w-[96rem] gap-10 px-6 pb-16 lg:grid-cols-2 lg:gap-24 lg:px-12 lg:pb-24">
+          <section id="contato" className="mx-auto grid max-w-[110rem] gap-10 px-4 sm:px-6 pb-16 lg:grid-cols-2 lg:gap-24 lg:px-12 lg:pb-24">
             <div>
               <h2 className={H2} style={wide}>
                 <span className="view-rise">Fale com a loja</span>
@@ -197,7 +215,7 @@ export function VehicleShowroom({ v }: { v: PublicVehicle }) {
           </section>
         ) : null}
 
-        <section className="mx-auto grid max-w-[96rem] gap-8 px-6 pb-16 lg:grid-cols-2 lg:gap-24 lg:px-12 lg:pb-24">
+        <section className="mx-auto grid max-w-[110rem] gap-8 px-4 sm:px-6 pb-16 lg:grid-cols-2 lg:gap-24 lg:px-12 lg:pb-24">
           <h2 className={H2} style={wide}>
             <span className="view-rise">{v.store.name}</span>
           </h2>
@@ -239,7 +257,31 @@ export function VehicleShowroom({ v }: { v: PublicVehicle }) {
         </section>
       </main>
 
-      <footer className={`mx-auto max-w-[96rem] px-6 pb-12 text-[0.875rem] lg:px-12 ${DIM}`}>Showroom digital por {BRAND.name}</footer>
+      {!sold && (wa || phoneUrl) ? (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0c0c0c] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:hidden">
+          <div className="flex items-center gap-4">
+            <div className="min-w-0 flex-1">
+              {price ? <p className="num truncate text-[1.0625rem] font-medium leading-tight text-white">{price}</p> : <p className="truncate text-[0.9375rem] leading-tight text-white">{heading}</p>}
+              <a href="#contato" className={`inline-flex min-h-9 items-center text-[0.875rem] underline underline-offset-4 ${DIM}`}>
+                Agendar visita
+              </a>
+            </div>
+            {wa ? (
+              <WhatsAppLink href={buildWhatsAppUrl(wa, whatsappMessage(v))} slug={v.slug} track={!v.preview} className={`${primaryButton} shrink-0 px-6`}>
+                <MessageCircle size={18} strokeWidth={1.5} aria-hidden="true" />
+                WhatsApp
+              </WhatsAppLink>
+            ) : (
+              <a href={phoneUrl!} className={`${primaryButton} shrink-0 px-6`}>
+                <Phone size={18} strokeWidth={1.5} aria-hidden="true" />
+                Ligar
+              </a>
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      <footer className={`mx-auto max-w-[110rem] px-4 pb-12 sm:px-6 text-[0.875rem] lg:px-12 ${DIM}`}>Showroom digital por {BRAND.name}</footer>
     </div>
   );
 }

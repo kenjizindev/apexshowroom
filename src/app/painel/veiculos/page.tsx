@@ -77,13 +77,13 @@ export default async function VeiculosPage({ searchParams }: { searchParams: Pro
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <SegmentedLinks label="Filtrar por situação" options={FILTERS.map((f) => ({ label: f.label, href: href(f.id), active: f.id === s }))} />
-        <form action="/painel/veiculos" className="flex items-center gap-2">
+        <form action="/painel/veiculos" className="flex items-center gap-2 max-sm:w-full">
           {s !== "todos" ? <input type="hidden" name="s" value={s} /> : null}
           <label htmlFor="busca" className="sr-only">
             Buscar por marca, modelo ou versão
           </label>
-          <input id="busca" name="q" defaultValue={safe} placeholder="Buscar veículo" className="h-9 w-56 rounded-full bg-surface px-4 text-[0.875rem] text-ink placeholder:text-faint" />
-          <button type="submit" className="h-9 rounded-full border border-control px-4 text-[0.8125rem] font-medium text-ink transition-colors duration-150 hover:bg-raised">
+          <input id="busca" name="q" defaultValue={safe} placeholder="Buscar veículo" className="h-9 max-lg:h-11 w-56 min-w-0 max-sm:flex-1 rounded-full bg-surface px-4 text-[0.875rem] text-ink placeholder:text-faint" />
+          <button type="submit" className="h-9 max-lg:h-11 rounded-full border border-control px-4 text-[0.8125rem] font-medium text-ink transition-colors duration-150 hover:bg-raised">
             Buscar
           </button>
         </form>
@@ -127,7 +127,7 @@ export default async function VeiculosPage({ searchParams }: { searchParams: Pro
                       ) : null}
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-ink">{vehicleTitle(v)}</p>
+                      <p className="text-ink max-sm:line-clamp-2 sm:truncate">{vehicleTitle(v)}</p>
                       <p className="truncate text-small text-faint">
                         {v.model_year}
                         {v.mileage_km !== null ? `, ${formatKm(v.mileage_km)}` : ""}

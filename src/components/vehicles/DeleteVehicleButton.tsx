@@ -10,7 +10,7 @@ export function DeleteVehicleButton({ id, title }: { id: string; title: string }
         if (!window.confirm(`Excluir "${title}"? As fotos também serão apagadas e isso não pode ser desfeito.`)) e.preventDefault();
       }}
     >
-      <button type="submit" className="h-9 rounded-full border border-control px-4 text-[0.8125rem] font-medium text-negative transition-colors duration-150 hover:bg-raised">
+      <button type="submit" className="h-9 max-lg:h-11 rounded-full border border-control px-4 text-[0.8125rem] font-medium text-negative transition-colors duration-150 hover:bg-raised">
         Excluir veículo
       </button>
     </form>

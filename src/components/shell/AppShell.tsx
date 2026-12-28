@@ -42,7 +42,7 @@ function NavBody({ usage, account }: { usage: PlanUsage; account: Account }) {
               {group.items.filter((item) => !item.adminOnly || account.role === "admin").map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href || (item.href !== "/painel" && pathname.startsWith(`${item.href}/`));
-                const row = "flex h-8 items-center gap-2.5 rounded-lg px-2";
+                const row = "flex h-11 items-center lg:h-8 gap-2.5 rounded-lg px-2";
                 if (!item.ready) {
                   return (
                     <li key={item.href}>
@@ -59,7 +59,7 @@ function NavBody({ usage, account }: { usage: PlanUsage; account: Account }) {
                     <Link
                       href={item.href}
                       aria-current={active ? "page" : undefined}
-                      className={`${row} transition-colors duration-150 ${active ? "text-white" : "text-[#bbb] hover:text-white"}`}
+                      className={`${row} transition-colors duration-150 ${active ? "bg-surface text-white" : "text-[#bbb] hover:text-white"}`}
                     >
                       <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
                       <span>{item.label}</span>
@@ -97,7 +97,7 @@ function NavBody({ usage, account }: { usage: PlanUsage; account: Account }) {
           <form action={signOutAction}>
             <button
               type="submit"
-              className="h-8 rounded-full px-3 text-[0.8125rem] text-muted transition-colors duration-150 hover:bg-raised hover:text-white"
+              className="h-8 max-lg:h-11 rounded-full px-3 text-[0.8125rem] text-muted transition-colors duration-150 hover:bg-raised hover:text-white"
             >
               Sair
             </button>
@@ -161,7 +161,7 @@ export function AppShell({ usage, account, children }: { usage: PlanUsage; accou
         </div>
       ) : null}
 
-      <main className="min-w-0 px-4 pb-12 pt-6 lg:px-7 lg:pt-8">{children}</main>
+      <main className="min-w-0 px-4 pb-28 pt-6 lg:px-7 lg:pb-12 lg:pt-8">{children}</main>
       <ApexHelpChat />
     </div>
   );

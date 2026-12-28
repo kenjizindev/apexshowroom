@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Check } from "lucide-react";
 import { deleteVehicleAction, setAccentColorAction, setPublishedAction, setVehicleStatusAction, updateVehicleAction } from "../actions";
 import { DeleteVehicleButton } from "@/components/vehicles/DeleteVehicleButton";
 import { LinkVehicleToTag } from "@/components/tags/TagLinkForms";
+import { SpinPhotoManager } from "@/components/vehicles/SpinPhotoManager";
 import { PhotoManager } from "@/components/vehicles/PhotoManager";
 import { Model3DManager } from "@/components/vehicles/Model3DManager";
 import { PublishedPill } from "@/components/vehicles/StatusPill";
@@ -21,7 +23,7 @@ import {
 export const metadata: Metadata = { title: "Veículo" };
 
 const smallButton =
-  "inline-flex h-9 items-center justify-center rounded-full border border-control px-4 text-[0.8125rem] font-medium text-ink transition-colors duration-150 hover:bg-raised";
+  "inline-flex h-9 max-lg:h-11 items-center justify-center rounded-full border border-control px-4 text-[0.8125rem] font-medium text-ink transition-colors duration-150 hover:bg-raised";
 
 export default async function VeiculoPage({
   params,
@@ -35,15 +37,20 @@ export default async function VeiculoPage({
   if (!UUID_RE.test(id)) notFound();
 
   const { supabase, membership } = await requireStoreContext();
-  const [{ data: vehicleData }, { data: imageData }, { data: tagData }, { data: modelData }] = await Promise.all([
+  const [{ data: vehicleData }, { data: imageData }, { data: tagData }, { data: modelData }, { data: frameData }] = await Promise.all([
     supabase.from("vehicles").select(VEHICLE_COLUMNS).eq("id", id).maybeSingle(),
     supabase.from("vehicle_images").select("id, storage_path, position, is_cover").eq("vehicle_id", id).order("position", { ascending: true }),
     supabase.from("nfc_tags").select("id, token, label, vehicle_id, linked_at, created_at").order("created_at", { ascending: true }),
     supabase.from("vehicle_models_3d").select("exterior_path,interior_path").eq("vehicle_id", id).maybeSingle(),
+    supabase.from("vehicle_360_frames").select("storage_path, approved").eq("vehicle_id", id).order("position", { ascending: true }),
   ]);
   if (!vehicleData) notFound();
   const v = vehicleData as unknown as VehicleRow;
   const images = (imageData ?? []) as ImageRow[];
+  const model = modelData as { exterior_path: string | null; interior_path: string | null } | null;
+  const model3d = { exterior: model?.exterior_path ?? null, interior: model?.interior_path ?? null };
+  const allFrames = (frameData ?? []) as { storage_path: string; approved: boolean }[];
+  const frames = allFrames.filter((f) => f.approved).map((f) => f.storage_path);
   const allTags = (tagData ?? []) as TagRow[];
   const myTags = allTags.filter((t) => t.vehicle_id === v.id);
   const pickable = allTags.filter((t) => t.vehicle_id !== v.id).map((t) => ({ ...t, inUseByOther: t.vehicle_id !== null }));
@@ -64,6 +71,13 @@ export default async function VeiculoPage({
               : sp.ok === "desvinculada"
                 ? { error: false, text: "Etiqueta desvinculada deste veículo." }
                 : null;
+
+  const steps = [
+    { label: "Fotos", done: images.length > 0, href: "#fotos" },
+    { label: "Giro 360° ou 3D", done: frames.length > 0 || Boolean(model3d.exterior || model3d.interior), href: "#giro-360" },
+    { label: "Publicação", done: v.is_published, href: "#publicacao" },
+    { label: "Etiqueta NFC", done: myTags.length > 0, href: "#etiqueta" },
+  ];
 
   const swatches = [...PAINTS];
   if (v.accent_color && !swatches.some((p) => p.accent === v.accent_color)) {
@@ -88,13 +102,39 @@ export default async function VeiculoPage({
         </p>
       ) : null}
 
+      {steps.every((s) => s.done) ? null : (
+        <nav aria-label="Etapas até o cliente ver o carro" className="mb-6">
+          <ol className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-rule sm:grid-cols-4">
+            {steps.map((s) => (
+              <li key={s.label} className="bg-surface">
+                <a href={s.href} className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-raised">
+                  <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full ${s.done ? "bg-accent text-black" : "border border-control"}`}>
+                    {s.done ? <Check size={13} strokeWidth={2.5} /> : null}
+                  </span>
+                  <span className={s.done ? "text-muted" : "text-ink"}>
+                    {s.label}
+                    <span className="sr-only">{s.done ? ", pronto" : ", falta fazer"}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+
       <div className="grid gap-6 min-[1180px]:grid-cols-[minmax(0,1fr)_22.5rem]">
         <div className="flex min-w-0 flex-col gap-4">
-          <Panel title="Fotos" meta="A primeira é a capa">
+          <Panel id="fotos" title="Fotos" meta="A primeira é a capa">
+            {frames.length > 0 || model3d.exterior || model3d.interior ? (
+              <p className="mb-4 max-w-[60ch] text-muted">Este carro tem giro 360° ou 3D, então a página do cliente não mostra estas fotos. A capa continua aparecendo quando o link é compartilhado.</p>
+            ) : null}
             <PhotoManager vehicleId={v.id} images={images} />
           </Panel>
-          <Panel title="Modelos 3D reais" meta="Exterior e cabine em GLB">
-            <Model3DManager vehicleId={v.id} models={(modelData as {exterior_path:string|null;interior_path:string|null}|null) ? {exterior:(modelData as any).exterior_path,interior:(modelData as any).interior_path} : {exterior:null,interior:null}} />
+          <Panel id="giro-360" title="Giro 360°" meta="O que o cliente vê primeiro">
+            <SpinPhotoManager vehicleId={v.id} title={title} frames={frames} oldFrames={allFrames.length - frames.length} />
+          </Panel>
+          <Panel id="modelo-3d" title="Modelo 3D" meta="Opcional, para quem já tem o arquivo">
+            <Model3DManager vehicleId={v.id} models={model3d} />
           </Panel>
           <VehicleForm
             action={updateVehicleAction.bind(null, v.id)}
@@ -105,7 +145,7 @@ export default async function VeiculoPage({
         </div>
 
         <div className="flex min-w-0 flex-col gap-4 min-[1180px]:sticky min-[1180px]:top-8 min-[1180px]:self-start">
-          <Panel title="Publicação" outside>
+          <Panel id="publicacao" title="Publicação" outside>
             <p className="text-muted">
               {v.is_published
                 ? "Este veículo está publicado. Ao despublicar, ele volta a ser rascunho."
@@ -120,7 +160,7 @@ export default async function VeiculoPage({
                 className={
                   v.is_published
                     ? `${smallButton} w-full`
-                    : "inline-flex h-9 w-full items-center justify-center rounded-full bg-primary px-4 text-[0.8125rem] font-medium text-primary-ink transition-colors duration-150 hover:bg-white/85 disabled:opacity-40"
+                    : "inline-flex h-9 max-lg:h-11 w-full items-center justify-center rounded-full bg-primary px-4 text-[0.8125rem] font-medium text-primary-ink transition-colors duration-150 hover:bg-white/85 disabled:opacity-40"
                 }
               >
                 {v.is_published ? "Despublicar" : "Publicar veículo"}
@@ -141,7 +181,7 @@ export default async function VeiculoPage({
             </p>
           </Panel>
 
-          <Panel title="Etiqueta NFC e QR Code" outside>
+          <Panel id="etiqueta" title="Etiqueta NFC e QR Code" outside>
             {myTags.length > 0 ? (
               <ul className="mb-4 flex flex-col gap-2">
                 {myTags.map((t) => (
@@ -150,7 +190,7 @@ export default async function VeiculoPage({
                       {tagName(t)}
                     </Link>
                     <form action={unlinkTagAction.bind(null, t.id, `/painel/veiculos/${v.id}`)}>
-                      <button type="submit" className="h-8 rounded-full border border-control px-3 text-small font-medium text-ink transition-colors duration-150 hover:bg-raised">
+                      <button type="submit" className="h-8 max-lg:h-11 rounded-full border border-control px-3 text-small font-medium text-ink transition-colors duration-150 hover:bg-raised">
                         Desvincular
                       </button>
                     </form>
@@ -183,7 +223,7 @@ export default async function VeiculoPage({
                   name="status"
                   value={s}
                   aria-pressed={v.status === s}
-                  className={`inline-flex h-9 items-center rounded-full px-4 text-[0.8125rem] font-medium transition-colors duration-150 ${
+                  className={`inline-flex h-9 max-lg:h-11 items-center rounded-full px-4 text-[0.8125rem] font-medium transition-colors duration-150 ${
                     v.status === s ? "bg-raised text-white" : "border border-control text-muted hover:bg-raised hover:text-white"
                   }`}
                 >
@@ -199,7 +239,7 @@ export default async function VeiculoPage({
               <div className="flex flex-wrap items-center gap-2">
                 <label className="cursor-pointer">
                   <input type="radio" name="accent" value="" defaultChecked={!v.accent_color} className="peer sr-only" />
-                  <span className="inline-flex h-8 items-center rounded-full border border-control px-3 text-small text-muted peer-checked:border-white peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-white">
+                  <span className="inline-flex h-8 max-lg:h-11 items-center rounded-full border border-control px-3 text-small text-muted peer-checked:border-white peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-white">
                     Cor da loja
                   </span>
                 </label>
@@ -207,7 +247,7 @@ export default async function VeiculoPage({
                   <label key={p.id} className="cursor-pointer" title={p.name}>
                     <input type="radio" name="accent" value={p.accent} defaultChecked={v.accent_color === p.accent} className="peer sr-only" aria-label={p.name} />
                     <span
-                      className="block size-8 rounded-full ring-offset-2 ring-offset-[#111] peer-checked:ring-2 peer-checked:ring-white peer-focus-visible:ring-2 peer-focus-visible:ring-white"
+                      className="block size-8 max-lg:size-10 rounded-full ring-offset-2 ring-offset-[#111] peer-checked:ring-2 peer-checked:ring-white peer-focus-visible:ring-2 peer-focus-visible:ring-white"
                       style={{ background: p.paint, boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.18)" }}
                     />
                   </label>

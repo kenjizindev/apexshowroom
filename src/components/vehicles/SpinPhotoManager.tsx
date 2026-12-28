@@ -2,36 +2,124 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { SUPABASE_URL } from "@/lib/env";
+import { Camera } from "lucide-react";
+import { SpinViewer } from "@/components/showroom/SpinViewer";
+import { compressImage } from "@/lib/image-compress";
+import { SPIN_MAX, SPIN_MIN, spinUrl } from "@/lib/spin";
+import { SpinCapture } from "./SpinCapture";
 
-export function SpinPhotoManager({ vehicleId, frames }: { vehicleId: string; frames: string[] }) {
-  const router = useRouter(); const input = useRef<HTMLInputElement>(null);
-  const video = useRef<HTMLVideoElement>(null); const stream = useRef<MediaStream|null>(null);
-  const [busy,setBusy]=useState(false); const [message,setMessage]=useState("");
-  const [camera,setCamera]=useState(false); const [shot,setShot]=useState(0);
-  useEffect(()=>()=>{stream.current?.getTracks().forEach(t=>t.stop());},[]);
-  const stopCamera=()=>{stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;setCamera(false);};
-  const openCamera=async()=>{try{stream.current=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});setShot(0);setCamera(true);requestAnimationFrame(()=>{if(video.current&&stream.current)video.current.srcObject=stream.current;});}catch{setMessage("Não foi possível abrir a câmera. Permita o acesso ou envie fotos do aparelho.");}};
-  const pick = async (files: FileList | null) => {
-    if (!files?.length) return; setBusy(true); setMessage("");
-    for (const file of Array.from(files).slice(0, Math.max(0,36-frames.length))) {
-      const body=new FormData(); body.append("file",file);
-      const res=await fetch(`/api/vehicles/${vehicleId}/360`,{method:"POST",body});
-      if (!res.ok) { const data=await res.json().catch(()=>({})); setMessage(data.error ?? "Falha no envio."); break; }
+const outlineButton =
+  "inline-flex h-11 items-center justify-center gap-2 rounded-full border border-control px-5 text-[0.875rem] font-medium text-ink transition-colors duration-150 hover:bg-raised disabled:opacity-50";
+const primaryButton =
+  "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-[0.875rem] font-medium text-primary-ink transition-colors duration-150 hover:bg-white/85 disabled:opacity-50";
+
+export function SpinPhotoManager({ vehicleId, title, frames, oldFrames }: { vehicleId: string; title: string; frames: string[]; oldFrames: number }) {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<Blob[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
+  const [phone, setPhone] = useState(true);
+  useEffect(() => setPhone(window.matchMedia("(pointer: coarse)").matches), []);
+
+  async function pick(list: FileList | null) {
+    // Câmeras numeram os arquivos: a ordem do nome é a ordem da volta.
+    const files = Array.from(list ?? []).sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { numeric: true }));
+    if (files.length === 0) return;
+    setMessage(null);
+    if (files.length < SPIN_MIN || files.length > SPIN_MAX) {
+      setMessage({ error: true, text: `Escolha de ${SPIN_MIN} a ${SPIN_MAX} fotos da mesma volta. Você escolheu ${files.length}.` });
+      return;
     }
-    setBusy(false); if(input.current) input.current.value=""; router.refresh();
+    try {
+      const blobs: Blob[] = [];
+      for (const [i, file] of files.entries()) {
+        setBusy(`Preparando foto ${i + 1} de ${files.length}…`);
+        blobs.push(await compressImage(file, 1280, 0.8));
+      }
+      setPicked(blobs);
+      setOpen(true);
+    } catch (e) {
+      setMessage({ error: true, text: e instanceof Error ? e.message : "Não foi possível preparar as fotos." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function remove() {
+    if (!window.confirm("Remover o giro 360°? As fotos dele são apagadas e não tem volta.")) return;
+    setMessage(null);
+    setBusy("Removendo…");
+    try {
+      const res = await fetch(`/api/vehicles/${vehicleId}/360`, { method: "DELETE" });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setMessage(res.ok ? { error: false, text: "Giro removido." } : { error: true, text: data.error ?? "Não foi possível remover o giro." });
+      router.refresh();
+    } catch {
+      setMessage({ error: true, text: "Não foi possível remover o giro. Confira a conexão." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const close = (saved: boolean) => {
+    setOpen(false);
+    setPicked(null);
+    if (saved) {
+      setMessage({ error: false, text: "Giro salvo. Ele já é a primeira coisa que o cliente vê na página do carro." });
+      router.refresh();
+    }
   };
-  const remove = async (position:number) => { setBusy(true); const res=await fetch(`/api/vehicles/${vehicleId}/360?position=${position}`,{method:"DELETE"}); setBusy(false); if(!res.ok)setMessage("Não foi possível excluir o quadro."); router.refresh(); };
-  const takeShot=async()=>{if(!video.current||frames.length+shot>=36)return;const canvas=document.createElement("canvas");const scale=Math.min(1,1200/video.current.videoWidth);canvas.width=Math.round(video.current.videoWidth*scale);canvas.height=Math.round(video.current.videoHeight*scale);canvas.getContext("2d")?.drawImage(video.current,0,0,canvas.width,canvas.height);const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/webp",0.78));if(!blob){setMessage("Não consegui preparar a foto.");return;}setBusy(true);const body=new FormData();body.append("file",blob,"quadro.webp");const res=await fetch(`/api/vehicles/${vehicleId}/360`,{method:"POST",body});setBusy(false);if(!res.ok){setMessage("Falha ao salvar a foto. Tente novamente.");return;}setShot(n=>n+1);router.refresh();};
-  const url=(p:string)=>`${SUPABASE_URL}/storage/v1/object/public/vehicle-360/${p}`;
-  return <div>
-    <p className="mb-3 text-[0.875rem] text-muted">Envie de 12 a 36 fotos em sequência, girando ao redor do carro. A ordem dos arquivos define o giro.</p>
-    <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={e=>void pick(e.target.files)} />
-    <button disabled={busy||frames.length>=36} onClick={()=>input.current?.click()} className="inline-flex h-9 items-center rounded-full bg-primary px-4 text-sm font-medium text-primary-ink disabled:opacity-50">{busy?"Enviando…":"Adicionar fotos 360°"}</button>
-    <button disabled={busy||frames.length>=36} onClick={()=>void openCamera()} className="ml-2 inline-flex h-9 items-center rounded-full border border-control px-4 text-sm text-ink disabled:opacity-50">Fotografar pelo celular</button>
-    <span className="ml-3 text-small text-faint">{frames.length}/36 fotos</span>
-    {camera&&<div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/90 p-4"><div className="w-full max-w-xl rounded-2xl bg-surface p-4"><div className="flex items-center justify-between"><h2 className="text-lg font-medium">Captura 360° · {shot}/36</h2><button onClick={stopCamera} className="rounded-full px-3 py-2 text-sm text-muted">Fechar</button></div><p className="my-3 text-sm text-muted">Mantenha o carro inteiro no quadro. Tire a primeira foto e avance cerca de 10° ao redor do carro antes de cada próxima foto. Faça uma volta completa, na mesma altura e distância. Prefira luz difusa, sem sol forte refletindo na pintura.</p><video ref={video} autoPlay playsInline muted className="aspect-video w-full rounded-xl bg-black object-contain"/><div className="mt-3 flex justify-between"><span className="self-center text-sm text-faint">Fotos restantes: {36-shot}</span><button disabled={busy||shot>=36} onClick={()=>void takeShot()} className="h-10 rounded-full bg-primary px-5 font-medium text-primary-ink disabled:opacity-50">{busy?"Salvando…":shot>=36?"Captura concluída":"Tirar foto"}</button></div>{shot>=36&&<button onClick={stopCamera} className="mt-3 h-9 rounded-full border border-control px-4 text-sm">Concluir captura</button>}</div></div>}
-    {message&&<p role="alert" className="mt-2 text-sm text-negative">{message}</p>}
-    {!!frames.length&&<ul className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">{frames.map((f,i)=><li key={f} className="relative overflow-hidden rounded-lg bg-raised">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={url(f)} alt={`Ângulo ${i+1}`} className="aspect-square w-full object-cover"/><button disabled={busy} onClick={()=>void remove(i)} className="absolute right-1 top-1 rounded-full bg-black/80 px-2 py-1 text-xs text-white">Excluir</button></li>)}</ul>}
-  </div>;
+
+  return (
+    <div>
+      {frames.length > 0 ? (
+        <SpinViewer frames={frames.map(spinUrl)} title={title} className="mb-4 aspect-[4/3] max-h-[26rem] w-full rounded-xl bg-black" />
+      ) : (
+        <p className="mb-4 max-w-[60ch] text-muted">
+          Dê uma volta no carro com o celular e o cliente gira o carro de verdade na tela. O app mostra onde ficar em cada foto. Leva só algumas fotos e não custa nada.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy !== null} onClick={() => setOpen(true)} className={primaryButton}>
+          <Camera size={18} strokeWidth={1.5} aria-hidden="true" />
+          {frames.length > 0 ? "Fotografar de novo" : "Começar captura guiada"}
+        </button>
+        <button type="button" disabled={busy !== null} onClick={() => input.current?.click()} className={outlineButton}>
+          Usar fotos prontas
+        </button>
+        {frames.length > 0 || oldFrames > 0 ? (
+          <button type="button" disabled={busy !== null} onClick={() => void remove()} className={`${outlineButton} text-muted`}>
+            {frames.length > 0 ? "Remover giro" : "Apagar fotos antigas"}
+          </button>
+        ) : null}
+      </div>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        aria-label="Escolher fotos do giro"
+        onChange={(e) => {
+          void pick(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      {!phone ? <p className="mt-3 text-small text-faint">Para fotografar, abra esta mesma página no celular.</p> : null}
+      {oldFrames > 0 ? (
+        <p className="mt-3 text-small text-faint">
+          Há {oldFrames} fotos 360° antigas guardadas aqui. Elas não aparecem para o cliente e saem quando você salvar um giro novo.
+        </p>
+      ) : null}
+      {busy ? <p role="status" className="mt-3 text-muted">{busy}</p> : null}
+      {message ? (
+        <p role={message.error ? "alert" : "status"} className={`mt-3 ${message.error ? "text-negative" : "text-ink"}`}>
+          {message.text}
+        </p>
+      ) : null}
+      {open ? <SpinCapture vehicleId={vehicleId} title={title} initial={picked} onClose={close} /> : null}
+    </div>
+  );
 }

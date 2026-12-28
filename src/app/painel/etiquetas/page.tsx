@@ -87,7 +87,7 @@ export default async function EtiquetasPage({ searchParams }: { searchParams: Pr
                   </p>
                   <div className="flex items-center gap-2 sm:w-[9.5rem] sm:justify-end">
                     <CopyButton text={tagUrl(t.token, "nfc")} label="Copiar" />
-                    <Link href={`/painel/etiquetas/${t.id}`} className="inline-flex h-8 items-center rounded-full px-3 text-[0.8125rem] text-muted transition-colors duration-150 hover:bg-raised hover:text-white">
+                    <Link href={`/painel/etiquetas/${t.id}`} className="inline-flex h-8 max-lg:h-11 items-center rounded-full px-3 text-[0.8125rem] text-muted transition-colors duration-150 hover:bg-raised hover:text-white">
                       Abrir
                     </Link>
                   </div>

@@ -23,7 +23,7 @@ export const tagName = (t: { label: string | null }) => t.label?.trim() || "Etiq
 export function isProvisionalSite(url: string = SITE_URL) {
   try {
     const host = new URL(url).hostname;
-    return host === "localhost" || host === "127.0.0.1" || host.endsWith(".local") || host.endsWith(".vercel.app") || host.endsWith(".ngrok-free.app");
+    return host === "localhost" || host === "127.0.0.1" || host.endsWith(".local") || host.endsWith(".vercel.app") || host.endsWith(".netlify.app") || host.endsWith(".ngrok-free.app");
   } catch {
     return true;
   }

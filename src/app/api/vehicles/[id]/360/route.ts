@@ -1,38 +1,83 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { UUID_RE, sniffImage } from "@/lib/media";
+import { UUID_RE, MAX_UPLOAD_BYTES, sniffImage } from "@/lib/media";
 import { exceedsBodyLimit, hasSameOrigin } from "@/lib/request-security";
+import { SPIN_BUCKET, SPIN_MAX, SPIN_MIN } from "@/lib/spin";
+import { createClient } from "@/lib/supabase/server";
 
-const bucket="vehicle-360";
-const fail=(error:string,status:number)=>NextResponse.json({error},{status});
-export async function POST(request:NextRequest,{params}:{params:Promise<{id:string}>}) {
-  if(!hasSameOrigin(request))return fail("Origem da solicitação inválida.",403);
-  if(exceedsBodyLimit(request,3*1024*1024+64*1024,true))return fail("Arquivo grande demais.",413);
-  const {id}=await params; if(!UUID_RE.test(id))return fail("Veículo inválido.",400);
-  const db=await createClient(); const {data:auth}=await db.auth.getClaims(); if(!auth?.claims?.sub)return fail("Entre novamente.",401);
-  const {data:v}=await db.from("vehicles").select("id,organization_id,slug").eq("id",id).maybeSingle(); if(!v)return fail("Veículo não encontrado.",404);
-  const {count}=await db.from("vehicle_360_frames").select("id",{count:"exact",head:true}).eq("vehicle_id",id);
-  if((count??0)>=36)return fail("Limite de 36 fotos atingido.",409);
-  let form:FormData;try{form=await request.formData();}catch{return fail("Não foi possível ler o arquivo enviado.",400);}
-  const file=form.get("file"); if(!(file instanceof File)||file.size>3*1024*1024)return fail("Envie uma imagem de até 3 MB.",413);
-  const bytes=new Uint8Array(await file.arrayBuffer()); const kind=sniffImage(bytes); if(!kind)return fail("Formato inválido. Use JPG, PNG ou WebP.",415);
-  const path=`${v.organization_id}/vehicles/${id}/${crypto.randomUUID()}.${kind.ext}`;
-  const {error:upload}=await db.storage.from(bucket).upload(path,bytes,{contentType:kind.mime,cacheControl:"31536000",upsert:false}); if(upload)return fail("Falha ao guardar a imagem.",502);
-  const {error}=await db.from("vehicle_360_frames").insert({organization_id:v.organization_id,vehicle_id:id,storage_path:path,position:count??0});
-  if(error){await db.storage.from(bucket).remove([path]);return fail("Falha ao registrar o quadro 360°.",500);}
-  revalidatePath(`/v/${v.slug}`); return NextResponse.json({ok:true});
+type Params = { params: Promise<{ id: string }> };
+const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
+
+async function getVehicle(request: NextRequest, { params }: Params) {
+  if (!hasSameOrigin(request)) return { error: fail("Origem da solicitação inválida.", 403) } as const;
+  const { id } = await params;
+  if (!UUID_RE.test(id)) return { error: fail("Veículo inválido.", 400) } as const;
+  const db = await createClient();
+  const { data: auth } = await db.auth.getClaims();
+  if (!auth?.claims?.sub) return { error: fail("Sua sessão terminou. Entre novamente em outra aba e tente de novo.", 401) } as const;
+  const { data } = await db.from("vehicles").select("id,organization_id,slug").eq("id", id).maybeSingle();
+  if (!data) return { error: fail("Veículo não encontrado.", 404) } as const;
+  const vehicle = data as { id: string; organization_id: string; slug: string };
+  return { db, vehicle, folder: `${vehicle.organization_id}/vehicles/${id}` } as const;
 }
-export async function DELETE(request:NextRequest,{params}:{params:Promise<{id:string}>}) {
-  if(!hasSameOrigin(request))return fail("Origem da solicitação inválida.",403);
-  const {id}=await params; if(!UUID_RE.test(id))return fail("Veículo inválido.",400);
-  const db=await createClient(); const {data:auth}=await db.auth.getClaims(); if(!auth?.claims?.sub)return fail("Entre novamente.",401);
-  const pos=Number(request.nextUrl.searchParams.get("position")); if(!Number.isInteger(pos)||pos<0)return fail("Quadro inválido.",400);
-  const {data:v}=await db.from("vehicles").select("slug").eq("id",id).maybeSingle(); if(!v)return fail("Veículo não encontrado.",404);
-  const {data:rows}=await db.from("vehicle_360_frames").select("id,storage_path,position").eq("vehicle_id",id).order("position");
-  const row=(rows??[])[pos] as {id:string;storage_path:string;position:number}|undefined; if(!row)return fail("Quadro não encontrado.",404);
-  await db.from("vehicle_360_frames").delete().eq("id",row.id);
-  await db.storage.from(bucket).remove([row.storage_path]);
-  for(const [i,item] of (rows??[]).filter((x:any)=>x.id!==row.id).entries()) await db.from("vehicle_360_frames").update({position:i}).eq("id",item.id);
-  revalidatePath(`/v/${v.slug}`); return NextResponse.json({ok:true});
+
+type Access = Extract<Awaited<ReturnType<typeof getVehicle>>, { folder: string }>;
+
+/** Troca o giro inteiro no banco e depois apaga os arquivos que saíram. Lista vazia remove o giro. */
+async function replaceSpin({ db, vehicle }: Access, paths: string[]) {
+  const { data, error } = await db.rpc("replace_vehicle_360", { p_vehicle: vehicle.id, p_paths: paths });
+  if (error) {
+    // PGRST202: a função ainda não existe neste banco.
+    if (error.code === "PGRST202") return fail("Falta aplicar a atualização do giro 360° no banco de dados.", 503);
+    return fail("Não foi possível salvar o giro 360°.", 500);
+  }
+  const old = (data ?? []) as string[];
+  if (old.length) await db.storage.from(SPIN_BUCKET).remove(old);
+  revalidatePath(`/v/${vehicle.slug}`);
+  return NextResponse.json({ ok: true });
+}
+
+/** Passo 1 (uma vez por foto): guarda o arquivo. Ele só aparece para o cliente depois do passo 2. */
+export async function POST(request: NextRequest, ctx: Params) {
+  if (exceedsBodyLimit(request, MAX_UPLOAD_BYTES + 64 * 1024, true)) return fail("Arquivo grande demais.", 413);
+  const access = await getVehicle(request, ctx);
+  if ("error" in access) return access.error;
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return fail("Não foi possível ler o arquivo enviado.", 400);
+  }
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size > MAX_UPLOAD_BYTES) return fail("Envie uma imagem de até 3 MB.", 413);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const kind = sniffImage(bytes);
+  if (!kind) return fail("Formato inválido. Use JPG, PNG ou WebP.", 415);
+  const path = `${access.folder}/${crypto.randomUUID()}.${kind.ext}`;
+  const { error } = await access.db.storage.from(SPIN_BUCKET).upload(path, bytes, { contentType: kind.mime, cacheControl: "31536000", upsert: false });
+  if (error) return fail("Falha ao guardar a imagem.", 502);
+  return NextResponse.json({ path });
+}
+
+/** Passo 2: com todas as fotos guardadas, elas viram o giro do veículo, na ordem recebida. */
+export async function PUT(request: NextRequest, ctx: Params) {
+  if (exceedsBodyLimit(request, 16 * 1024)) return fail("Solicitação grande demais.", 413);
+  const access = await getVehicle(request, ctx);
+  if ("error" in access) return access.error;
+  let paths: unknown;
+  try {
+    paths = ((await request.json()) as { paths?: unknown }).paths;
+  } catch {
+    return fail("Solicitação inválida.", 400);
+  }
+  if (!Array.isArray(paths) || paths.length < SPIN_MIN || paths.length > SPIN_MAX) return fail(`O giro precisa de ${SPIN_MIN} a ${SPIN_MAX} fotos.`, 400);
+  const expected = new RegExp(`^${access.folder}/[0-9a-f-]{36}\\.(webp|jpg|png)$`);
+  if (!paths.every((p): p is string => typeof p === "string" && expected.test(p)) || new Set(paths).size !== paths.length) return fail("Lista de fotos inválida.", 400);
+  return replaceSpin(access, paths);
+}
+
+export async function DELETE(request: NextRequest, ctx: Params) {
+  const access = await getVehicle(request, ctx);
+  if ("error" in access) return access.error;
+  return replaceSpin(access, []);
 }
